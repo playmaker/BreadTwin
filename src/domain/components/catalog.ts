@@ -595,9 +595,6 @@ export interface RgbResolvedPin {
   attachment: PinAttachment;
 }
 
-/**
- * Looks up the physical pin key and attachment for a logical RGB role ("R" | "G" | "B" | "GND").
- */
 export function getRgbPinByRole(
   comp: RgbLedComponent,
   role: RgbPinRole,

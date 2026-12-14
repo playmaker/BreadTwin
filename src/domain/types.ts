@@ -1,4 +1,3 @@
-// Core domain types for BreadTwin. Zero React or DOM dependencies.
 
 declare const nodeIdBrand: unique symbol;
 declare const componentIdBrand: unique symbol;

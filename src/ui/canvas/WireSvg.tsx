@@ -62,7 +62,6 @@ export function WireSvg({
       pointerEvents={ghost ? "none" : "auto"}
       style={{ cursor: readonly ? "default" : "pointer" }}
     >
-      {/* Wide transparent click target */}
       {!readonly && !ghost && (
         <path
           d={d}
@@ -81,7 +80,6 @@ export function WireSvg({
         />
       )}
 
-      {/* Issue / Selection / Net halo */}
       {(selected || netHighlighted || issueHighlighted) && !ghost && (
         <path
           d={d}
@@ -100,7 +98,6 @@ export function WireSvg({
         />
       )}
 
-      {/* Subtle shadow */}
       <path
         d={d}
         fill="none"
@@ -111,7 +108,6 @@ export function WireSvg({
         pointerEvents="none"
       />
 
-      {/* Outer casing for white wires */}
       {isWhite && (
         <path
           d={d}
@@ -123,7 +119,6 @@ export function WireSvg({
         />
       )}
 
-      {/* Main insulated wire */}
       <path
         d={d}
         fill="none"
@@ -133,7 +128,6 @@ export function WireSvg({
         pointerEvents="none"
       />
 
-      {/* Glossy highlight sheen */}
       <path
         d={d}
         fill="none"
@@ -144,7 +138,6 @@ export function WireSvg({
         pointerEvents="none"
       />
 
-      {/* Wire endpoint boots */}
       {(
         [
           { end: "from" as const, pt: start, ep: wire.from },
@@ -195,7 +188,6 @@ export function WireSvg({
         </g>
       ))}
 
-      {/* Draggable bend control points when selected */}
       {selected &&
         !readonly &&
         !ghost &&
@@ -224,7 +216,6 @@ export function WireSvg({
           </g>
         ))}
 
-      {/* Optional wire label */}
       {wire.label && !ghost && (
         <g pointerEvents="none">
           <rect

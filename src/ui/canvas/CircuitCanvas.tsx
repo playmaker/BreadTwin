@@ -25,6 +25,7 @@ import {
   resolveEndpointPosition,
   suggestWireColor,
   translateComponent,
+  validateComponentPlacement,
   type SnapCandidate,
 } from "../../state/snapping";
 import { BoardSvg } from "./BoardSvg";
@@ -120,7 +121,6 @@ export function CircuitCanvas({
       const vbH = board.viewport.height / view.zoom;
       const vbX = view.panX;
       const vbY = view.panY;
-      // Account for preserveAspectRatio="xMidYMid meet"
       const scale = Math.min(rect.width / vbW, rect.height / vbH);
       const renderedW = vbW * scale;
       const renderedH = vbH * scale;
@@ -134,7 +134,6 @@ export function CircuitCanvas({
     [board.viewport.height, board.viewport.width, svgRef, view.panX, view.panY, view.zoom],
   );
 
-  // Highlight half-row & full electrical net for hovered or clicked node
   const activeInspectNodeId = hoveredNodeId ?? focusedNodeId;
   const netHighlights = useMemo(() => {
     if (!activeInspectNodeId) {
@@ -160,7 +159,6 @@ export function CircuitCanvas({
     [focusedIssue],
   );
 
-  // Compute live magnetic snap target for wire / bend / place feedback
   const snapCandidate: SnapCandidate | null = useMemo(() => {
     if (readonly || !cursorWorld) return null;
     if (drag?.kind === "draw-wire") {
@@ -192,7 +190,6 @@ export function CircuitCanvas({
     return null;
   }, [activeTool, board, circuit.components, cursorWorld, drag, graph, readonly]);
 
-  // Live component preview during drag or place mode
   const draggedComponentPreview = useMemo(() => {
     if (drag?.kind === "move-component") {
       return translateComponent(
@@ -226,7 +223,7 @@ export function CircuitCanvas({
       cursorWorld.y,
       board,
     );
-    return translateComponent(board, graph, raw, 0, 0, true);
+    return validateComponentPlacement(board, graph, raw);
   }, [activeTool, board, cursorWorld, graph, readonly]);
 
   const handleBackgroundPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
@@ -255,7 +252,6 @@ export function CircuitCanvas({
 
     if (activeTool.kind === "wire") {
       if (activeTool.startEndpoint) {
-        // Click empty area cancels active click-click wire
         dispatch({
           type: "SET_TOOL",
           tool: { ...activeTool, startEndpoint: null },
@@ -508,7 +504,6 @@ export function CircuitCanvas({
           });
         }
       } else {
-        // Click without dragging: in Wire tool start click-click wire; in Select tool inspect net & also allow click-click if terminal
         if (activeTool.kind === "wire") {
           dispatch({
             type: "SET_TOOL",
@@ -584,7 +579,6 @@ export function CircuitCanvas({
     });
   };
 
-  // Compute live preview wire geometry
   const previewWire = useMemo(() => {
     if (readonly) return null;
     if (drag?.kind === "draw-wire" && drag.moved) {
@@ -619,7 +613,6 @@ export function CircuitCanvas({
     return null;
   }, [activeTool, board, circuit.components, cursorWorld, drag, graph, readonly, snapCandidate]);
 
-  // Tooltip text for hovered node or live snap target
   const tooltipInfo = useMemo(() => {
     if (readonly) return null;
     if (draggedComponentPreview?.blocked && cursorWorld) {
@@ -693,7 +686,6 @@ export function CircuitCanvas({
               : "default",
       }}
     >
-      {/* Subtle desk mat background */}
       <rect
         x={-600}
         y={-400}
@@ -702,7 +694,6 @@ export function CircuitCanvas({
         fill="#f1f5f9"
       />
 
-      {/* Base DFR0100 UNO + Shield + 170-hole Mini Breadboard */}
       <BoardSvg
         board={board}
         graph={graph}
@@ -723,7 +714,6 @@ export function CircuitCanvas({
         }
       />
 
-      {/* Optional translucent reference circuit overlay */}
       {overlayCircuit && (
         <g className="overlay-reference-layer" pointerEvents="none">
           {overlayCircuit.wires.map((w) => (
@@ -752,7 +742,6 @@ export function CircuitCanvas({
         </g>
       )}
 
-      {/* Components */}
       {circuit.components.map((comp) => {
         const displayComp =
           (drag?.kind === "move-component" || drag?.kind === "bend-pin") &&
@@ -775,7 +764,6 @@ export function CircuitCanvas({
         );
       })}
 
-      {/* Wires */}
       {circuit.wires.map((wire) => {
         let displayWire = wire;
         if (drag?.kind === "move-wire-end" && drag.wire.id === wire.id) {
@@ -832,7 +820,6 @@ export function CircuitCanvas({
         );
       })}
 
-      {/* Ghost placement preview */}
       {placeGhostPreview && (
         <ComponentSvg
           component={placeGhostPreview.component}
@@ -843,7 +830,6 @@ export function CircuitCanvas({
         />
       )}
 
-      {/* Live magnetic wire preview */}
       {previewWire && (
         <path
           d={buildWirePathD(previewWire.start, previewWire.end, [])}
@@ -856,7 +842,6 @@ export function CircuitCanvas({
         />
       )}
 
-      {/* Magnetic snap target lock halo */}
       {snapCandidate && (
         <g pointerEvents="none">
           <circle
@@ -880,7 +865,6 @@ export function CircuitCanvas({
         </g>
       )}
 
-      {/* Live coordinate / occupied tooltip */}
       {tooltipInfo && (
         <g pointerEvents="none">
           <rect

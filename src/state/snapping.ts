@@ -21,7 +21,6 @@ import type {
   PinAttachment,
   Point,
   Rotation,
-  Wire,
   WireColor,
 } from "../domain/types";
 
@@ -46,7 +45,7 @@ export interface SnapIgnore {
   wireEnd?: "from" | "to";
 }
 
-function isNodeOccupied(
+export function isNodeOccupied(
   graph: ConnectivityGraph,
   boardNode: BoardNode,
   ignore?: SnapIgnore,
@@ -74,7 +73,7 @@ function isNodeOccupied(
   return filtered.length >= boardNode.maxConnections;
 }
 
-function isTerminalOccupied(
+export function isTerminalOccupied(
   graph: ConnectivityGraph,
   compId: ComponentId,
   pinKey: string,
@@ -96,6 +95,38 @@ function isTerminalOccupied(
     return true;
   });
   return filtered.length >= maxConnections;
+}
+
+export function checkEndpointOccupancyError(
+  board: BoardProfile,
+  graph: ConnectivityGraph,
+  endpoint: Endpoint,
+  ignore?: SnapIgnore,
+): string | null {
+  if (endpoint.kind === "board-node") {
+    const node = board.nodes.find((n) => n.id === endpoint.nodeId);
+    if (!node) return "未知孔位";
+    if (isNodeOccupied(graph, node, ignore)) {
+      return `${node.displayName} 已被占用`;
+    }
+  } else if (endpoint.kind === "terminal") {
+    const term = graph.terminalOccupancy.get(
+      componentPinKey(endpoint.componentId, endpoint.pinKey),
+    );
+    if (
+      term &&
+      isTerminalOccupied(
+        graph,
+        endpoint.componentId,
+        endpoint.pinKey,
+        term.maxConnections,
+        ignore,
+      )
+    ) {
+      return "该接线端已达到最大连线数";
+    }
+  }
+  return null;
 }
 
 export function findSnapTarget(
@@ -273,6 +304,95 @@ export interface MoveComponentResult {
   blockedNodeName?: string;
 }
 
+function snapPinGroupToBreadboard(
+  board: BoardProfile,
+  graph: ConnectivityGraph,
+  compId: ComponentId,
+  rawPoints: readonly { key: string; x: number; y: number }[],
+  options: { snap: boolean; anchorRadius: number; pinRadius: number },
+): {
+  pins: Record<string, PinAttachment>;
+  blocked: boolean;
+  blockedNodeName?: string;
+  anchor: PinAttachment | undefined;
+} {
+  let snapShiftX = 0;
+  let snapShiftY = 0;
+  if (options.snap && rawPoints.length > 0) {
+    let closestDistSq = options.anchorRadius * options.anchorRadius;
+    for (const p of rawPoints) {
+      const hole = findHoleAt(board, p.x, p.y, options.anchorRadius, new Set());
+      if (hole) {
+        const dSq = (hole.x - p.x) ** 2 + (hole.y - p.y) ** 2;
+        if (dSq < closestDistSq) {
+          closestDistSq = dSq;
+          snapShiftX = hole.x - p.x;
+          snapShiftY = hole.y - p.y;
+        }
+      }
+    }
+  }
+
+  const usedInSelf = new Set<NodeId>();
+  const pins: Record<string, PinAttachment> = {};
+  let blocked = false;
+  let blockedNodeName: string | undefined;
+
+  for (const p of rawPoints) {
+    const tx = p.x + snapShiftX;
+    const ty = p.y + snapShiftY;
+    const hole = options.snap
+      ? findHoleAt(board, tx, ty, options.pinRadius, usedInSelf)
+      : null;
+    if (hole) {
+      if (isNodeOccupied(graph, hole, { componentId: compId })) {
+        blocked = true;
+        blockedNodeName = hole.displayName;
+      }
+      usedInSelf.add(hole.id);
+      pins[p.key] = { nodeId: hole.id, x: hole.x, y: hole.y };
+    } else {
+      pins[p.key] = { nodeId: null, x: tx, y: ty };
+    }
+  }
+
+  const firstKey = rawPoints[0]?.key;
+  const anchor = firstKey ? pins[firstKey] : undefined;
+  return {
+    pins,
+    blocked,
+    ...(blockedNodeName ? { blockedNodeName } : {}),
+    anchor,
+  };
+}
+
+export function validateComponentPlacement(
+  board: BoardProfile,
+  graph: ConnectivityGraph,
+  comp: ComponentInstance,
+): MoveComponentResult {
+  if (comp.type === "servo" || comp.type === "power-supply") {
+    return { blocked: false, component: comp };
+  }
+  const entries = getComponentPinsEntries(comp);
+  const rawPoints = entries.map(([key, att]) => ({ key, x: att.x, y: att.y }));
+  const snapped = snapPinGroupToBreadboard(board, graph, comp.id, rawPoints, {
+    snap: true,
+    anchorRadius: SNAP_RADIUS,
+    pinRadius: 12,
+  });
+  return {
+    blocked: snapped.blocked,
+    ...(snapped.blockedNodeName ? { blockedNodeName: snapped.blockedNodeName } : {}),
+    component: {
+      ...comp,
+      x: snapped.anchor ? snapped.anchor.x : comp.x,
+      y: snapped.anchor ? snapped.anchor.y : comp.y,
+      pins: snapped.pins,
+    } as BreadboardComponentInstance,
+  };
+}
+
 export function translateComponent(
   board: BoardProfile,
   graph: ConnectivityGraph,
@@ -319,57 +439,20 @@ export function translateComponent(
     y: att.y + dy,
   }));
 
-  // Snap whole rigid group by anchoring the pin closest to a breadboard hole
-  let snapShiftX = 0;
-  let snapShiftY = 0;
-  if (snap && movedRaw.length > 0) {
-    let closestDistSq = SNAP_RADIUS * SNAP_RADIUS;
-    for (const p of movedRaw) {
-      const hole = findHoleAt(board, p.x, p.y, SNAP_RADIUS, new Set());
-      if (hole) {
-        const dSq = (hole.x - p.x) ** 2 + (hole.y - p.y) ** 2;
-        if (dSq < closestDistSq) {
-          closestDistSq = dSq;
-          snapShiftX = hole.x - p.x;
-          snapShiftY = hole.y - p.y;
-        }
-      }
-    }
-  }
-
-  const usedInSelf = new Set<NodeId>();
-  const nextPins: Record<string, PinAttachment> = {};
-  let blocked = false;
-  let blockedNodeName: string | undefined;
-
-  for (const p of movedRaw) {
-    const tx = p.x + snapShiftX;
-    const ty = p.y + snapShiftY;
-    const hole = snap ? findHoleAt(board, tx, ty, 12, usedInSelf) : null;
-    if (hole) {
-      const occ = isNodeOccupied(graph, hole, { componentId: comp.id });
-      if (occ) {
-        blocked = true;
-        blockedNodeName = hole.displayName;
-      }
-      usedInSelf.add(hole.id);
-      nextPins[p.key] = { nodeId: hole.id, x: hole.x, y: hole.y };
-    } else {
-      nextPins[p.key] = { nodeId: null, x: tx, y: ty };
-    }
-  }
-
-  const firstKey = entries[0]?.[0];
-  const anchor = firstKey ? nextPins[firstKey] : undefined;
+  const snapped = snapPinGroupToBreadboard(board, graph, comp.id, movedRaw, {
+    snap,
+    anchorRadius: SNAP_RADIUS,
+    pinRadius: 12,
+  });
 
   return {
-    blocked,
-    ...(blockedNodeName ? { blockedNodeName } : {}),
+    blocked: snapped.blocked,
+    ...(snapped.blockedNodeName ? { blockedNodeName: snapped.blockedNodeName } : {}),
     component: {
       ...comp,
-      x: anchor ? anchor.x : comp.x + dx + snapShiftX,
-      y: anchor ? anchor.y : comp.y + dy + snapShiftY,
-      pins: nextPins,
+      x: snapped.anchor ? snapped.anchor.x : comp.x + dx,
+      y: snapped.anchor ? snapped.anchor.y : comp.y + dy,
+      pins: snapped.pins,
     } as BreadboardComponentInstance,
   };
 }
@@ -390,75 +473,47 @@ export function rotateComponent90(
   const entries = getComponentPinsEntries(comp);
   const catalog = getComponentCatalogEntry(comp.type);
 
-  // Anchor around first pin (or center for 4-pin button)
   let anchorX = comp.x;
   let anchorY = comp.y;
+  const offsetValues = Object.values(catalog.defaultPinOffsets);
+  const baseCenterX =
+    comp.type === "button" && offsetValues.length > 0
+      ? offsetValues.reduce((sum, p) => sum + p.x, 0) / offsetValues.length
+      : 0;
+  const baseCenterY =
+    comp.type === "button" && offsetValues.length > 0
+      ? offsetValues.reduce((sum, p) => sum + p.y, 0) / offsetValues.length
+      : 0;
+
   if (comp.type === "button") {
-    const avgX =
+    anchorX =
       entries.reduce((sum, [, a]) => sum + a.x, 0) / entries.length;
-    const avgY =
+    anchorY =
       entries.reduce((sum, [, a]) => sum + a.y, 0) / entries.length;
-    anchorX = avgX;
-    anchorY = avgY;
   }
 
   const rawPoints = entries.map(([key]) => {
     const baseOff = catalog.defaultPinOffsets[key] ?? { x: 0, y: 0 };
-    if (comp.type === "button") {
-      // Center offsets around button geometric center (22, 33)
-      const rel = { x: baseOff.x - 22, y: baseOff.y - 33 };
-      const rot = rotateOffset(rel, nextRot);
-      return { key, x: anchorX + rot.x, y: anchorY + rot.y };
-    }
-    const rot = rotateOffset(baseOff, nextRot);
+    const rel = { x: baseOff.x - baseCenterX, y: baseOff.y - baseCenterY };
+    const rot = rotateOffset(rel, nextRot);
     return { key, x: anchorX + rot.x, y: anchorY + rot.y };
   });
 
-  // Snap to nearest breadboard hole using first pin shift
-  let snapShiftX = 0;
-  let snapShiftY = 0;
-  for (const p of rawPoints) {
-    const hole = findHoleAt(board, p.x, p.y, 24, new Set());
-    if (hole) {
-      snapShiftX = hole.x - p.x;
-      snapShiftY = hole.y - p.y;
-      break;
-    }
-  }
-
-  const usedInSelf = new Set<NodeId>();
-  const nextPins: Record<string, PinAttachment> = {};
-  let blocked = false;
-  let blockedNodeName: string | undefined;
-
-  for (const p of rawPoints) {
-    const tx = p.x + snapShiftX;
-    const ty = p.y + snapShiftY;
-    const hole = findHoleAt(board, tx, ty, 14, usedInSelf);
-    if (hole) {
-      if (isNodeOccupied(graph, hole, { componentId: comp.id })) {
-        blocked = true;
-        blockedNodeName = hole.displayName;
-      }
-      usedInSelf.add(hole.id);
-      nextPins[p.key] = { nodeId: hole.id, x: hole.x, y: hole.y };
-    } else {
-      nextPins[p.key] = { nodeId: null, x: tx, y: ty };
-    }
-  }
-
-  const firstKey = entries[0]?.[0];
-  const newAnchor = firstKey ? nextPins[firstKey] : undefined;
+  const snapped = snapPinGroupToBreadboard(board, graph, comp.id, rawPoints, {
+    snap: true,
+    anchorRadius: 24,
+    pinRadius: 14,
+  });
 
   return {
-    blocked,
-    ...(blockedNodeName ? { blockedNodeName } : {}),
+    blocked: snapped.blocked,
+    ...(snapped.blockedNodeName ? { blockedNodeName: snapped.blockedNodeName } : {}),
     component: {
       ...comp,
-      x: newAnchor ? newAnchor.x : comp.x,
-      y: newAnchor ? newAnchor.y : comp.y,
+      x: snapped.anchor ? snapped.anchor.x : comp.x,
+      y: snapped.anchor ? snapped.anchor.y : comp.y,
       rotation: nextRot,
-      pins: nextPins,
+      pins: snapped.pins,
     } as BreadboardComponentInstance,
   };
 }
@@ -618,15 +673,4 @@ export function buildWirePathD(
   const last = pts[pts.length - 1]!;
   d += ` L ${last.x} ${last.y}`;
   return d;
-}
-
-export function wireHasEndpoint(
-  wire: Wire,
-  targetComponentId: ComponentId,
-): boolean {
-  return (
-    (wire.from.kind === "terminal" &&
-      wire.from.componentId === targetComponentId) ||
-    (wire.to.kind === "terminal" && wire.to.componentId === targetComponentId)
-  );
 }

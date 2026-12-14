@@ -60,7 +60,6 @@ export function BoardSvg({
 }: BoardSvgProps) {
   const { visual } = board;
 
-  // Build active net color map when showAllNets is toggled on
   const activeNetColor = new Map<NetId, string>();
   if (showAllNets) {
     let idx = 0;
@@ -75,7 +74,6 @@ export function BoardSvg({
     }
   }
 
-  // Group breadboard columns for clean coordinate labels and subtle half-row connection strip highlight
   const bbHoles = board.nodes.filter((n) => n.kind === "breadboard-hole");
   const colsMap = new Map<
     number,
@@ -117,7 +115,6 @@ export function BoardSvg({
 
   return (
     <g className="breadtwin-board">
-      {/* UNO R3 base PCB */}
       {visual.unoPcb && (
         <g>
           <rect
@@ -138,7 +135,6 @@ export function BoardSvg({
             stroke="#083d4b"
             strokeWidth={2}
           />
-          {/* Mounting screw holes */}
           {[
             { cx: visual.unoPcb.x + 20, cy: visual.unoPcb.y + 20 },
             { cx: visual.unoPcb.x + visual.unoPcb.width - 20, cy: visual.unoPcb.y + 20 },
@@ -158,7 +154,6 @@ export function BoardSvg({
         </g>
       )}
 
-      {/* USB-B port & DC barrel jack on left */}
       {visual.usbPort && (
         <g>
           <rect
@@ -214,7 +209,6 @@ export function BoardSvg({
         </g>
       )}
 
-      {/* Prototype Shield PCB overlay */}
       {visual.shieldPcb && (
         <rect
           x={visual.shieldPcb.x}
@@ -229,7 +223,6 @@ export function BoardSvg({
         />
       )}
 
-      {/* Decorative shield reset tactile button & status LED hints */}
       <g opacity={0.85}>
         <rect x={120} y={248} width={34} height={34} rx={5} fill="#cbd5e1" stroke="#475569" strokeWidth={1.2} />
         <circle cx={137} cy={265} r={9} fill="#ef4444" stroke="#991b1b" strokeWidth={1.2} />
@@ -242,18 +235,12 @@ export function BoardSvg({
         </text>
       </g>
 
-      {/* Header banks */}
       {visual.headerBanks.map((bank) => {
-        const labelX =
-          bank.orientation === "horizontal"
-            ? bank.rect.x + bank.rect.width / 2
-            : bank.rect.x + bank.rect.width / 2;
+        const labelX = bank.rect.x + bank.rect.width / 2;
         const labelY =
-          bank.labelPosition === "top"
-            ? bank.rect.y - 8
-            : bank.labelPosition === "bottom"
-              ? bank.rect.y + bank.rect.height + 16
-              : bank.rect.y - 8;
+          bank.labelPosition === "bottom"
+            ? bank.rect.y + bank.rect.height + 16
+            : bank.rect.y - 8;
         return (
           <g key={bank.id}>
             <rect
@@ -286,7 +273,6 @@ export function BoardSvg({
         );
       })}
 
-      {/* Mini Breadboard body */}
       {visual.breadboard && (
         <g>
           <rect
@@ -307,7 +293,6 @@ export function BoardSvg({
             stroke="#cbd5e1"
             strokeWidth={1.6}
           />
-          {/* Center IC trench */}
           <rect
             x={visual.breadboard.trench.x + 2}
             y={visual.breadboard.trench.y}
@@ -330,7 +315,6 @@ export function BoardSvg({
             中间凹槽（上下互不相通）
           </text>
 
-          {/* Connected 5-hole half-row highlight pills */}
           {Array.from(colsMap.entries()).map(([col, c]) => (
             <g key={`strip-${col}`}>
               {c.topHighlighted && (
@@ -360,7 +344,6 @@ export function BoardSvg({
             </g>
           ))}
 
-          {/* Column & Row coordinate labels */}
           {showLabels && (
             <g className="breadboard-coords" pointerEvents="none">
               {Array.from(colsMap.entries()).map(([col, c]) => (
@@ -418,7 +401,6 @@ export function BoardSvg({
         </g>
       )}
 
-      {/* External workbench zone for Servo & External 5V PSU */}
       <g>
         <rect
           x={visual.workbenchZone.rect.x}
@@ -450,7 +432,6 @@ export function BoardSvg({
         </text>
       </g>
 
-      {/* Board silkscreen titles */}
       {visual.silkscreenLabels.map((lbl, idx) => (
         <text
           key={`silk-${idx}`}
@@ -466,7 +447,6 @@ export function BoardSvg({
         </text>
       ))}
 
-      {/* Board pins & breadboard holes */}
       {board.nodes.map((node) => {
         const isHole = node.kind === "breadboard-hole";
         const isHalfHighlight = halfRowHighlightIds.has(node.id);
@@ -481,7 +461,6 @@ export function BoardSvg({
         const isOccupied = occupants.length > 0;
         const isOverloaded = occupants.length > node.maxConnections;
 
-        // Determine silkscreen label placement for board pins
         const isTopPin = !isHole && node.y < 160;
         const isBottomPin = !isHole && node.y > 500;
         const isRightPin = !isHole && !isTopPin && !isBottomPin;
@@ -500,10 +479,8 @@ export function BoardSvg({
               readonly ? undefined : () => onNodePointerLeave?.(node)
             }
           >
-            {/* Generous invisible hit area for effortless magnetic clicking */}
             <circle cx={node.x} cy={node.y} r={isHole ? 9.5 : 11} fill="transparent" />
 
-            {/* Highlight halo */}
             {(isNetHighlight || isHalfHighlight || isHovered || isFocused || isIssue || isOverloaded || netColor) && (
               <circle
                 cx={node.x}
@@ -531,7 +508,6 @@ export function BoardSvg({
               />
             )}
 
-            {/* Physical socket square */}
             <rect
               x={node.x - (isHole ? 4.2 : 5)}
               y={node.y - (isHole ? 4.2 : 5)}
@@ -567,7 +543,6 @@ export function BoardSvg({
               fill={isOccupied ? "#fbbf24" : "#1e293b"}
             />
 
-            {/* Board pin silkscreen labels */}
             {!isHole && isTopPin && (
               <text
                 x={node.x}

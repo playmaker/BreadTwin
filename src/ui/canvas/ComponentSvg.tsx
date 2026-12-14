@@ -114,7 +114,6 @@ function LedGraphic({ comp }: { comp: LedComponent }) {
 
   return (
     <g>
-      {/* Metallic leads: anode shows longer curved shoulder (+) vs shorter straight cathode (-) */}
       <path
         d={`M ${anode.x} ${anode.y} L ${anode.x} ${anode.y - 6} Q ${mx - 5} ${my - 14} ${mx - 3} ${my - 8}`}
         fill="none"
@@ -129,18 +128,15 @@ function LedGraphic({ comp }: { comp: LedComponent }) {
         strokeWidth={2.2}
         strokeLinecap="round"
       />
-      {/* Pin tips */}
       <circle cx={anode.x} cy={anode.y} r={3.2} fill="#cbd5e1" stroke="#475569" strokeWidth={1} />
       <circle cx={cathode.x} cy={cathode.y} r={3.2} fill="#cbd5e1" stroke="#475569" strokeWidth={1} />
 
-      {/* 5mm LED dome with flat cathode edge */}
       <g transform={`translate(${mx}, ${my - 12}) rotate(${angle})`}>
         <circle cx={0} cy={0} r={10.5} fill={palette.body} stroke={palette.rim} strokeWidth={1.6} />
         <line x1={8.5} y1={-6} x2={8.5} y2={6} stroke={palette.rim} strokeWidth={2.4} />
         <ellipse cx={-3.5} cy={-3.5} rx={3.6} ry={2.2} fill={palette.glow} opacity={0.85} />
       </g>
 
-      {/* Clear polarity badges for parent & child */}
       <text
         x={anode.x - 1}
         y={anode.y + 13}
@@ -201,7 +197,6 @@ function ResistorGraphic({ comp }: { comp: ResistorComponent }) {
           stroke="#a16207"
           strokeWidth={1.3}
         />
-        {/* 4 color rings */}
         {bands.map((band, idx) => {
           const offsetRatios = [-0.31, -0.11, 0.09, 0.32];
           const bx = bodyW * offsetRatios[idx]!;
@@ -251,7 +246,6 @@ function ButtonGraphic({ comp }: { comp: ButtonComponent }) {
 
   return (
     <g>
-      {/* Internal side-connectivity hint bars (a1-a2 & b1-b2) */}
       <line x1={a1.x} y1={a1.y} x2={a2.x} y2={a2.y} stroke="#94a3b8" strokeWidth={2.2} strokeDasharray="3 2" />
       <line x1={b1.x} y1={b1.y} x2={b2.x} y2={b2.y} stroke="#94a3b8" strokeWidth={2.2} strokeDasharray="3 2" />
       {[a1, a2, b1, b2].map((p, i) => (
@@ -403,7 +397,6 @@ function Lm35Graphic({ comp }: { comp: Lm35Component }) {
           <circle cx={p.x} cy={p.y} r={3.2} fill="#cbd5e1" stroke="#334155" strokeWidth={1} />
         </g>
       ))}
-      {/* TO-92 D-shape housing clearly differentiating flat printed front vs curved back */}
       <g transform={`translate(${cx}, ${cy - 20})`}>
         {isFront ? (
           <path
@@ -470,11 +463,9 @@ function PotentiometerGraphic({ comp }: { comp: PotentiometerComponent }) {
       />
       <circle cx={cx} cy={cy - 28} r={11} fill="#e2e8f0" stroke="#475569" strokeWidth={1.5} />
       <line x1={cx} y1={cy - 28} x2={cx + 6} y2={cy - 35} stroke="#1e293b" strokeWidth={2.4} strokeLinecap="round" />
-      {!comp.label && (
-        <text x={cx} y={cy - 49} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="#1e40af">
-          {formatOhms(comp.props.ohms)} 电位器
-        </text>
-      )}
+      <text x={cx} y={cy - 49} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="#1e40af">
+        {comp.label || `${formatOhms(comp.props.ohms)} 电位器`}
+      </text>
     </g>
   );
 }
@@ -497,7 +488,6 @@ function ServoGraphic({
 
   return (
     <g>
-      {/* 3-wire colored pigtail ribbon from servo body to 3-pin connector */}
       {terminalList.map((t) => {
         const spec = terminals[t.key];
         return (
@@ -512,25 +502,21 @@ function ServoGraphic({
         );
       })}
 
-      {/* 3-pin connector housing */}
       <rect x={x - 10} y={y + 8} width={22} height={68} rx={4} fill="#1e293b" stroke="#0f172a" strokeWidth={1.4} />
 
-      {/* Translucent blue 9G SG90 body */}
       <rect x={x + 48} y={y + 6} width={116} height={74} rx={8} fill="#2563eb" fillOpacity={0.88} stroke="#1e3a8a" strokeWidth={1.8} />
       <rect x={x + 40} y={y + 24} width={132} height={10} rx={2} fill="#1d4ed8" stroke="#1e3a8a" strokeWidth={1.2} />
-      {/* White servo horn */}
       <circle cx={x + 126} cy={y + 44} r={16} fill="#f8fafc" stroke="#64748b" strokeWidth={1.4} />
       <rect x={x + 122} y={y + 12} width={8} height={34} rx={4} fill="#f8fafc" stroke="#64748b" strokeWidth={1.2} />
       <circle cx={x + 126} cy={y + 44} r={4} fill="#94a3b8" />
 
       <text x={x + 84} y={y + 46} textAnchor="middle" fontSize={11} fontWeight={800} fill="#ffffff">
-        9G 舵机
+        {comp.label || "9G 舵机"}
       </text>
       <text x={x + 84} y={y + 62} textAnchor="middle" fontSize={8.5} fill="#dbeafe">
         180° 微型
       </text>
 
-      {/* Interactive magnetic terminal sockets */}
       {terminalList.map((t) => {
         const spec = terminals[t.key];
         return (
@@ -629,7 +615,6 @@ function PowerSupplyGraphic({
         端子支持接多根线（可共地）
       </text>
 
-      {/* Multi-wire + and - binding post terminals */}
       {(
         [
           { key: "pos", spec: terminals.pos, fill: "#dc2626", sym: "+" },
@@ -721,7 +706,6 @@ export function ComponentSvg({
 }: ComponentSvgProps) {
   const pins = getComponentPinsEntries(component);
 
-  // Bounding highlight for selected or check-focused components
   let minX = component.x - 16;
   let maxX = component.x + 16;
   let minY = component.y - 16;
@@ -768,17 +752,13 @@ export function ComponentSvg({
 
       {renderComponentBody(component, readonly, onTerminalPointerDown)}
 
-      {/* Optional custom component label */}
       {component.label &&
         !ghost &&
-        !(component.type === "servo" && component.label === "9G 舵机") && (
+        component.type !== "servo" &&
+        component.type !== "potentiometer" && (
         <text
           x={(minX + maxX) / 2}
-          y={
-            component.type === "potentiometer"
-              ? component.y - 49
-              : minY - 5
-          }
+          y={minY - 5}
           textAnchor="middle"
           fontSize={9.5}
           fontWeight={700}
@@ -789,7 +769,6 @@ export function ComponentSvg({
         </text>
       )}
 
-      {/* Unconnected floating pin badges */}
       {!ghost &&
         pins.map(([pinKey, att]) =>
           att.nodeId === null ? (
@@ -797,7 +776,6 @@ export function ComponentSvg({
           ) : null,
         )}
 
-      {/* Interactive bendable pin handles when selected */}
       {!ghost &&
         pins.map(([pinKey, att]) => (
           <BendPinHandle

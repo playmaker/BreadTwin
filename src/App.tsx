@@ -94,7 +94,6 @@ export function App() {
     );
   }, [displayReport.issues, state.focusedIssueId]);
 
-  // Persist local draft, preferences, and custom reference automatically
   useEffect(() => {
     saveDraft(state.circuit);
   }, [state.circuit]);
@@ -113,7 +112,6 @@ export function App() {
     });
   }, [state.view.autoCheck, state.view.showAllNets, state.view.showLabels]);
 
-  // Auto-dismiss toasts
   useEffect(() => {
     if (!state.toast) return;
     const timer = window.setTimeout(
@@ -123,7 +121,6 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [state.toast]);
 
-  // Global keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;

@@ -54,7 +54,6 @@ export function RightPanel({
 }: RightPanelProps) {
   return (
     <aside className="bt-sidebar-right">
-      {/* Top half: Selected component or wire inspector */}
       <div className="bt-panel-block bt-inspector">
         <div className="bt-panel-header">
           <span>属性与编辑</span>
@@ -426,7 +425,6 @@ export function RightPanel({
         )}
       </div>
 
-      {/* Bottom half: Wiring Check Report */}
       <div className="bt-panel-block bt-checker">
         <div className="bt-panel-header">
           <span>接线检查</span>

@@ -174,7 +174,6 @@ const topRightPins: PinSpec[] = [
   },
 ];
 
-// Right-side DFR0100 Prototype Shield 5V (red) & GND (black) strips
 const SHIELD_RAIL_Y_START = 275;
 const SHIELD_RAIL_PITCH = 25;
 
@@ -198,7 +197,6 @@ const rightGndPins: PinSpec[] = Array.from({ length: 5 }, (_, idx) => ({
   capabilities: { gnd: true },
 }));
 
-// Bottom header row (y = 550): Power bank (7 pins) + Analog bank A0..A5 (6 pins)
 const BOTTOM_HEADER_Y = 550;
 const BOTTOM_POWER_START_X = 200;
 const BOTTOM_ANALOG_START_X = 440;

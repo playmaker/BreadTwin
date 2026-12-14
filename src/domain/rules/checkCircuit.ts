@@ -245,20 +245,15 @@ function checkGenericRules(
   collector: IssueCollector,
 ): void {
   const servoVccNetIds = new Set<string>();
-  const servoWithConnectedVcc = new Set<ComponentId>();
   for (const comp of circuit.components) {
     if (comp.type === "servo") {
       const vccNet = getNetForTerminal(graph, comp.id, "vcc");
       if (vccNet) {
         servoVccNetIds.add(vccNet.id);
-        if (vccNet.wireIds.length > 0) {
-          servoWithConnectedVcc.add(comp.id);
-        }
       }
     }
   }
 
-  // G01: floating pins or wire endpoints
   for (const comp of circuit.components) {
     for (const [pinKey, att] of getComponentPinsEntries(comp)) {
       if (att.nodeId === null) {
@@ -280,7 +275,6 @@ function checkGenericRules(
     }
   }
 
-  // G02: component two pins in same breadboard half-row (skip 4-pin button, handled by B01)
   for (const comp of circuit.components) {
     if (
       comp.type === "button" ||
@@ -312,7 +306,6 @@ function checkGenericRules(
     }
   }
 
-  // G03: redundant wire
   for (const wId of graph.redundantWireIds) {
     const wire = circuit.wires.find((w) => w.id === wId);
     const nodeIds: NodeId[] = [];
@@ -324,7 +317,6 @@ function checkGenericRules(
     });
   }
 
-  // G04: power-to-ground direct short & 5V-to-3.3V short
   for (const net of graph.nets.values()) {
     const powers = net.identities.filter(isPowerRail);
     const grounds = net.identities.filter(isGroundRail);
@@ -349,7 +341,6 @@ function checkGenericRules(
       );
     }
 
-    // G05: two different GPIO pins shorted together directly
     const gpios = getGpios(net.identities);
     if (gpios.length >= 2) {
       const names = gpios.map((g) => g.silkscreen).join(" 和 ");
@@ -361,7 +352,6 @@ function checkGenericRules(
     }
   }
 
-  // G06: circuit has connected external components, but nothing connects to board GND
   let hasAnyConnectedComponent = false;
   let anyBoardGndUsed = false;
 
@@ -416,7 +406,6 @@ function checkGenericRules(
     );
   }
 
-  // G07: board logic-voltage mismatch (VIN/3.3V warning on 5V board; 5V-to-GPIO error on 3.3V board)
   for (const net of graph.nets.values()) {
     const hasActivity =
       net.wireIds.length > 0 ||
@@ -461,7 +450,6 @@ function checkGenericRules(
     }
   }
 
-  // G08: occupancy overflow on single-connection nodes / terminals
   for (const [nId, occupants] of graph.nodeOccupancy.entries()) {
     const bNode = nodeMap.get(nId);
     if (!bNode) continue;
@@ -493,7 +481,6 @@ function checkGenericRules(
     }
   }
 
-  // G09: wire color convention (info only, skip servo signal/gnd matching wires & neutral intermediate wires)
   for (const wire of circuit.wires) {
     if (wire.from.kind === "floating" || wire.to.kind === "floating") continue;
     const net = getNetForEndpoint(graph, wire.from);
@@ -501,7 +488,7 @@ function checkGenericRules(
     const hasPower = net.identities.some(isPowerRail);
     const hasGnd = net.identities.some(isGroundRail);
     const gpios = getGpios(net.identities);
-    if (hasPower && hasGnd) continue; // short circuit already reported
+    if (hasPower && hasGnd) continue;
 
     const touchesServoSignal =
       (wire.from.kind === "terminal" && wire.from.pinKey === "signal") ||
@@ -555,7 +542,6 @@ function checkGenericRules(
     }
   }
 
-  // U01: USB serial pins D0 / D1 occupied
   for (const net of graph.nets.values()) {
     const hasActivity =
       net.wireIds.length > 0 || net.componentPins.length > 0;
@@ -574,14 +560,11 @@ function checkGenericRules(
       );
     }
   }
-
-  void servoWithConnectedVcc;
 }
 
 interface LedResistorUsage {
   resistorId: ComponentId;
   consumerId: ComponentId;
-  consumerLabel: string;
 }
 
 function checkLedAndRgbRules(
@@ -600,7 +583,6 @@ function checkLedAndRgbRules(
     }
   }
 
-  // L07: multiple LEDs / RGB channels sharing one resistor
   const byResistor = new Map<ComponentId, LedResistorUsage[]>();
   for (const usage of resistorUsages) {
     const list = byResistor.get(usage.resistorId);
@@ -647,7 +629,6 @@ function checkSingleLed(
 
   const compNodes = collectNodesForComp(comp);
 
-  // Reversed polarity: anode reaches GND & cathode reaches high potential
   const isNormal = Boolean(anodeHigh && cathodeGnd);
   const isReversed = !isNormal && Boolean(anodeGnd && cathodeHigh);
 
@@ -660,10 +641,11 @@ function checkSingleLed(
     return;
   }
 
+  const hasNeitherPowerNorGndPath =
+    !anodeHigh && !cathodeHigh && !anodeGnd && !cathodeGnd;
+
   if (!isNormal) {
-    // Only emit unjudgeable info when both ends are plugged in and neither reaches GND/high properly
-    // If anode reaches high and cathode has nothing (e.g. TC05 missing GND), G06 covers missing GND cleanly
-    if (!anodeHigh && !cathodeHigh && !anodeGnd && !cathodeGnd) {
+    if (hasNeitherPowerNorGndPath) {
       collector.add(
         "L08",
         `无法判断${compDisplayName(comp)}方向，请检查两端是否已分别接到控制脚与 GND。`,
@@ -673,7 +655,6 @@ function checkSingleLed(
     return;
   }
 
-  // Normal orientation: check combined series resistance (valid on anode side, cathode side, or both!)
   const totalOhms = anodeHigh!.totalOhms + cathodeGnd!.totalOhms;
   const usedResistors = [
     ...anodeHigh!.resistorIds,
@@ -704,11 +685,9 @@ function checkSingleLed(
     resistorUsages.push({
       resistorId: rId,
       consumerId: comp.id,
-      consumerLabel: compDisplayName(comp),
     });
   }
 
-  // L05: LED wired directly across 5V and GND without GPIO
   const highGpios = getDigitalGpios(anodeHigh!.identities);
   const highHasPowerRail = anodeHigh!.identities.some(isPowerRail);
   if (highHasPowerRail && highGpios.length === 0 && totalOhms >= 100) {
@@ -719,7 +698,6 @@ function checkSingleLed(
     );
   }
 
-  // Course pin & PWM checks
   if (highGpios.length > 0 && course) {
     const primaryGpio = highGpios[0]!;
     if (course.requiresPwmPins && !primaryGpio.pwm) {
@@ -804,7 +782,6 @@ function checkRgbLed(
       resistorUsages.push({
         resistorId: rId,
         consumerId: comp.id,
-        consumerLabel: `RGB ${ch}`,
       });
     }
 
@@ -843,7 +820,6 @@ function checkButtonRules(
     const compNodes = collectNodesForComp(comp);
     if (compNodes.length === 0) continue;
 
-    // B01: same half-row short OR all 4 pins on same side of trench without straddling
     const bbPositions = compNodes
       .map((id) => nodeMap.get(id)?.breadboardPos)
       .filter((p): p is NonNullable<typeof p> => p !== undefined);
@@ -865,7 +841,6 @@ function checkButtonRules(
     const netB = graph.nets.get(sw.netB);
     if (!netA || !netB) continue;
 
-    // B03: pressing button shorts power directly to ground
     const aHasPower = netA.identities.some(isPowerRail);
     const bHasPower = netB.identities.some(isPowerRail);
     const aHasGnd = netA.identities.some(isGroundRail);
@@ -880,7 +855,6 @@ function checkButtonRules(
       continue;
     }
 
-    // B02 / B04: power on one side, GPIO on the other -> check pull-down resistor to GND
     let gpioSide: NetInfo | null = null;
     if (aHasPower && getDigitalGpios(netB.identities).length > 0) {
       gpioSide = netB;
@@ -1182,7 +1156,6 @@ function checkPotentiometerRules(
       (is5v(leftNet) && isGnd(rightNet)) ||
       (isGnd(leftNet) && is5v(rightNet));
 
-    // K03: UNO 5V & GND is explicitly valid for potentiometer — emit nothing when outerOk
     if (
       (comp.pins.left.nodeId !== null || comp.pins.right.nodeId !== null) &&
       !outerOk
@@ -1223,9 +1196,7 @@ function checkServoAndPowerSupplyRules(
   collector: IssueCollector,
 ): void {
   const psuWithS07 = new Set<ComponentId>();
-  const psuWithS06 = new Set<ComponentId>();
 
-  // S07 & S06 at external power-supply level
   for (const comp of circuit.components) {
     if (comp.type !== "power-supply") continue;
     const posNet = getNetForTerminal(graph, comp.id, "pos");
@@ -1251,7 +1222,6 @@ function checkServoAndPowerSupplyRules(
       negNet &&
       !hasKind(negNet.identities, "board-gnd")
     ) {
-      psuWithS06.add(comp.id);
       collector.add(
         "S06",
         "外接电源和 UNO 没有共地。请把外接电源的负极（-）接到扩展板 GND。",
@@ -1262,7 +1232,7 @@ function checkServoAndPowerSupplyRules(
 
   for (const comp of circuit.components) {
     if (comp.type !== "servo") continue;
-    checkSingleServo(comp, graph, course, psuWithS07, psuWithS06, collector);
+    checkSingleServo(comp, graph, course, psuWithS07, collector);
   }
 }
 
@@ -1271,7 +1241,6 @@ function checkSingleServo(
   graph: ConnectivityGraph,
   course: CourseRuleContext | undefined,
   psuWithS07: ReadonlySet<ComponentId>,
-  _psuWithS06: ReadonlySet<ComponentId>,
   collector: IssueCollector,
 ): void {
   const vccNet = getNetForTerminal(graph, comp.id, "vcc");
@@ -1302,7 +1271,6 @@ function checkSingleServo(
 
   let hasPowerError = false;
 
-  // S10: obvious wire-order swap (e.g. signal on power/gnd while vcc on GPIO, or vcc/gnd swapped)
   if ((sigOnPowerOrGnd && vccOnGpio) || (vccOnGnd && gndOnPower)) {
     hasPowerError = true;
     collector.add(
@@ -1319,7 +1287,6 @@ function checkSingleServo(
     );
   }
 
-  // Power wire (vcc) checks
   if (!vccWired) {
     collector.add(
       "S11",
@@ -1363,7 +1330,6 @@ function checkSingleServo(
     }
   }
 
-  // S05: servo ground must connect to UNO GND
   if (!gndOnBoardGnd) {
     hasPowerError = true;
     collector.add(
@@ -1373,7 +1339,6 @@ function checkSingleServo(
     );
   }
 
-  // S08 & S09: signal wire checks
   let sigOk = false;
   if (!sigWired || sigDigitalGpios.length === 0) {
     collector.add(
@@ -1399,7 +1364,6 @@ function checkSingleServo(
     }
   }
 
-  // S12: compliant regulated-5v + common GND + digital signal
   const regSupply = vccExtPos.find((e) => e.supplyType === "regulated-5v");
   const gndMatchesSupply =
     regSupply !== undefined &&

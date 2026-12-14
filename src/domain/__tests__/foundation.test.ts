@@ -45,20 +45,17 @@ describe("DFR0100 UNO R3 + Shield board profile", () => {
     expect(bbHoles).toHaveLength(170);
     expect(boardPins).toHaveLength(39);
 
-    // Every node ID must be unique
     const ids = new Set(DFR0100_UNO_SHIELD.nodes.map((n) => n.id));
     expect(ids.size).toBe(DFR0100_UNO_SHIELD.nodes.length);
 
-    // Verify key silkscreens and rail groups
     const fiveVPins = findNodesBySilkscreen(DFR0100_UNO_SHIELD, "5V");
-    expect(fiveVPins).toHaveLength(6); // 5 right-side shield + 1 bottom UNO
+    expect(fiveVPins).toHaveLength(6);
     expect(fiveVPins.every((p) => p.railGroupId === "bus:5V")).toBe(true);
 
     const gndPins = findNodesBySilkscreen(DFR0100_UNO_SHIELD, "GND");
-    expect(gndPins).toHaveLength(8); // 1 top + 5 right + 2 bottom
+    expect(gndPins).toHaveLength(8);
     expect(gndPins.every((p) => p.railGroupId === "bus:GND")).toBe(true);
 
-    // PWM and USB serial capabilities
     const d9 = getNodeById(DFR0100_UNO_SHIELD, nodeId("uno:D9"));
     expect(d9?.capabilities?.pwm).toBe(true);
     expect(d9?.displayName).toBe("扩展板 数字 9 (~PWM)");
@@ -68,7 +65,6 @@ describe("DFR0100 UNO R3 + Shield board profile", () => {
     expect(d0?.capabilities?.usbSerial).toBe(true);
     expect(d1?.capabilities?.usbSerial).toBe(true);
 
-    // Mini breadboard column top/bottom separation and Chinese displayName
     const c8t3 = getNodeById(DFR0100_UNO_SHIELD, nodeId("bb:c8:t3"));
     const c8b1 = getNodeById(DFR0100_UNO_SHIELD, nodeId("bb:c8:b1"));
     expect(c8t3?.displayName).toBe("迷你面包板 第 8 列 上侧第 3 行");

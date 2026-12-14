@@ -50,7 +50,6 @@ export async function exportCanvasToPng(options: {
   const boardW = board.viewport.width;
   const boardH = board.viewport.height;
 
-  // Clone SVG and force full crisp viewBox covering the whole board
   const cloned = svgElement.cloneNode(true) as SVGSVGElement;
   cloned.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   cloned.setAttribute("width", String(boardW));
@@ -86,7 +85,6 @@ export async function exportCanvasToPng(options: {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, boardW, totalH);
 
-    // Header bar
     ctx.fillStyle = "#0f172a";
     ctx.fillRect(0, 0, boardW, headerH);
     ctx.fillStyle = "#ffffff";
@@ -98,10 +96,8 @@ export async function exportCanvasToPng(options: {
       '12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.fillText(board.name, boardW - 340, 33);
 
-    // Draw crisp board SVG
     ctx.drawImage(img, 0, headerH, boardW, boardH);
 
-    // Optional check results footer
     if (includeReport && report) {
       const y0 = headerH + boardH;
       ctx.fillStyle = "#f8fafc";

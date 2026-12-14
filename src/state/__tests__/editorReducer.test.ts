@@ -12,7 +12,6 @@ describe("editorReducer state machine and snapping", () => {
     let state = createInitialEditorState();
     const c4t2 = getNodeById(DFR0100_UNO_SHIELD, nodeId("bb:c4:t2"))!;
 
-    // Place an LED on c4:t2 (snaps anode=c4:t2, cathode=c5:t2)
     state = editorReducer(state, {
       type: "PLACE_COMPONENT",
       componentType: "led",
@@ -27,7 +26,6 @@ describe("editorReducer state machine and snapping", () => {
       expect(led.pins.cathode.nodeId).toBe(nodeId("bb:c5:t2"));
     }
 
-    // Attempt placing another LED on the exact same hole -> rejected with toast
     const beforeCount = state.circuit.components.length;
     state = editorReducer(state, {
       type: "PLACE_COMPONENT",
@@ -38,7 +36,6 @@ describe("editorReducer state machine and snapping", () => {
     expect(state.circuit.components).toHaveLength(beforeCount);
     expect(state.toast?.kind).toBe("warning");
 
-    // Flip 2-pin LED ends
     state = editorReducer(state, { type: "FLIP_SELECTED" });
     const flipped = state.circuit.components[0]!;
     if (flipped.type === "led") {
@@ -46,7 +43,6 @@ describe("editorReducer state machine and snapping", () => {
       expect(flipped.pins.cathode.nodeId).toBe(nodeId("bb:c4:t2"));
     }
 
-    // Bend single leg of LED to c7:t2
     const c7t2 = getNodeById(DFR0100_UNO_SHIELD, nodeId("bb:c7:t2"))!;
     state = editorReducer(state, {
       type: "MOVE_BENDABLE_PIN",
@@ -61,7 +57,6 @@ describe("editorReducer state machine and snapping", () => {
       expect(bent.pins.cathode.nodeId).toBe(nodeId("bb:c4:t2"));
     }
 
-    // Verify 60 undoable changes (>50 requirement, capped cleanly at MAX_UNDO_HISTORY)
     for (let i = 0; i < 60; i++) {
       state = editorReducer(state, {
         type: "UPDATE_COMPONENT_PROPS",
@@ -91,7 +86,6 @@ describe("editorReducer state machine and snapping", () => {
     });
     const psu = state.circuit.components[0]!;
 
-    // Add wire from PSU neg to shield GND_1 -> auto black
     state = editorReducer(state, {
       type: "ADD_WIRE",
       from: { kind: "terminal", componentId: psu.id, pinKey: "neg" },
@@ -100,7 +94,6 @@ describe("editorReducer state machine and snapping", () => {
     expect(state.circuit.wires).toHaveLength(1);
     expect(state.circuit.wires[0]?.color).toBe("black");
 
-    // Add second wire on the same PSU neg terminal (multi-wire allowed!)
     state = editorReducer(state, {
       type: "ADD_WIRE",
       from: { kind: "terminal", componentId: psu.id, pinKey: "neg" },
@@ -108,7 +101,6 @@ describe("editorReducer state machine and snapping", () => {
     });
     expect(state.circuit.wires).toHaveLength(2);
 
-    // Delete PSU -> attached wires become floating (not crashed, undoable)
     state = editorReducer(state, {
       type: "SELECT",
       componentIds: [psu.id],
@@ -119,12 +111,10 @@ describe("editorReducer state machine and snapping", () => {
     expect(state.circuit.wires).toHaveLength(2);
     expect(state.circuit.wires[0]?.from.kind).toBe("floating");
 
-    // Undo restores PSU and terminal wire endpoints
     state = editorReducer(state, { type: "UNDO" });
     expect(state.circuit.components).toHaveLength(1);
     expect(state.circuit.wires[0]?.from.kind).toBe("terminal");
 
-    // Copy + paste & save custom reference must preserve Infinity maxConnections on power-supply
     state = editorReducer(state, {
       type: "SELECT",
       componentIds: [psu.id],
@@ -144,5 +134,28 @@ describe("editorReducer state machine and snapping", () => {
     if (refPsu?.type === "power-supply") {
       expect(refPsu.terminals.neg.maxConnections).toBe(Number.POSITIVE_INFINITY);
     }
+
+    state = editorReducer(state, {
+      type: "PLACE_COMPONENT",
+      componentType: "servo",
+      x: 860,
+      y: 165,
+    });
+    const servo = state.circuit.components.find((c) => c.type === "servo")!;
+    state = editorReducer(state, {
+      type: "ADD_WIRE",
+      from: { kind: "terminal", componentId: servo.id, pinKey: "signal" },
+      to: { kind: "board-node", nodeId: nodeId("uno:D9") },
+    });
+    const extraWire = state.circuit.wires[0]!;
+    const beforeEndpoint = extraWire.to;
+    state = editorReducer(state, {
+      type: "MOVE_WIRE_ENDPOINT",
+      wireId: extraWire.id,
+      end: "to",
+      endpoint: { kind: "terminal", componentId: servo.id, pinKey: "signal" },
+    });
+    expect(state.circuit.wires.find((w) => w.id === extraWire.id)?.to).toEqual(beforeEndpoint);
+    expect(state.toast?.kind).toBe("warning");
   });
 });

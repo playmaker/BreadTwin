@@ -27,12 +27,14 @@ import {
   type WireId,
 } from "../domain/types";
 import {
+  checkEndpointOccupancyError,
   flipComponentEnds,
   moveBendablePin,
   resolveEndpointPosition,
   rotateComponent90,
   suggestWireColor,
   translateComponent,
+  validateComponentPlacement,
 } from "./snapping";
 
 export const MAX_UNDO_HISTORY = 100;
@@ -252,81 +254,102 @@ export type EditorAction =
   | { type: "SHOW_TOAST"; kind: EditorToast["kind"]; text: string }
   | { type: "DISMISS_TOAST" };
 
+function withOptionalLabel<T extends { label?: string }>(
+  item: T,
+  nextLabel: string | undefined,
+): T {
+  const copy = { ...item };
+  if (nextLabel === undefined) return copy;
+  const trimmed = nextLabel.trim();
+  if (trimmed) {
+    copy.label = trimmed;
+  } else {
+    delete copy.label;
+  }
+  return copy;
+}
+
+function detachDeletedTerminalWires(
+  board: ReturnType<typeof getBoardProfile> & object,
+  components: readonly ComponentInstance[],
+  wires: readonly Wire[],
+  deletedCompIds: ReadonlySet<ComponentId>,
+  deletedWireIds: ReadonlySet<WireId>,
+): Wire[] {
+  const nextWires: Wire[] = [];
+  for (const wire of wires) {
+    if (deletedWireIds.has(wire.id)) continue;
+    let nextFrom = wire.from;
+    let nextTo = wire.to;
+    if (
+      wire.from.kind === "terminal" &&
+      deletedCompIds.has(wire.from.componentId)
+    ) {
+      const pos = resolveEndpointPosition(board, components, wire.from);
+      nextFrom = { kind: "floating", x: pos.x, y: pos.y };
+    }
+    if (
+      wire.to.kind === "terminal" &&
+      deletedCompIds.has(wire.to.componentId)
+    ) {
+      const pos = resolveEndpointPosition(board, components, wire.to);
+      nextTo = { kind: "floating", x: pos.x, y: pos.y };
+    }
+    nextWires.push({ ...wire, from: nextFrom, to: nextTo });
+  }
+  return nextWires;
+}
+
 function applyComponentPatch(
   comp: ComponentInstance,
   patch: Extract<EditorAction, { type: "UPDATE_COMPONENT_PROPS" }>["patch"],
 ): ComponentInstance {
-  const baseLabel =
-    patch.label !== undefined
-      ? patch.label.trim()
-        ? { label: patch.label.trim() }
-        : {}
-      : comp.label
-        ? { label: comp.label }
-        : {};
+  const labeled = withOptionalLabel(comp, patch.label);
 
-  const { label: _oldLabel, ...rest } = comp;
-  void _oldLabel;
-
-  switch (comp.type) {
+  switch (labeled.type) {
     case "led":
       return {
-        ...rest,
-        ...baseLabel,
-        type: "led",
-        pins: comp.pins,
+        ...labeled,
         props: {
-          color: patch.ledColor ?? comp.props.color,
+          color: patch.ledColor ?? labeled.props.color,
         },
       };
     case "resistor":
       return {
-        ...rest,
-        ...baseLabel,
-        type: "resistor",
-        pins: comp.pins,
+        ...labeled,
         props: {
           ohms:
             patch.ohms !== undefined && Number.isFinite(patch.ohms) && patch.ohms > 0
               ? Math.round(patch.ohms)
-              : comp.props.ohms,
+              : labeled.props.ohms,
         },
       };
     case "rgb-led":
       return {
-        ...rest,
-        ...baseLabel,
-        type: "rgb-led",
-        pins: comp.pins,
+        ...labeled,
         props: {
-          pinOrder: patch.rgbPinOrder ?? comp.props.pinOrder,
+          pinOrder: patch.rgbPinOrder ?? labeled.props.pinOrder,
         },
       };
     case "lm35":
       return {
-        ...rest,
-        ...baseLabel,
-        type: "lm35",
-        pins: comp.pins,
+        ...labeled,
         props: {
-          facing: patch.lm35Facing ?? comp.props.facing,
+          facing: patch.lm35Facing ?? labeled.props.facing,
         },
       };
     case "potentiometer":
       return {
-        ...rest,
-        ...baseLabel,
-        type: "potentiometer",
-        pins: comp.pins,
+        ...labeled,
         props: {
           ohms:
             patch.ohms !== undefined && Number.isFinite(patch.ohms) && patch.ohms > 0
               ? Math.round(patch.ohms)
-              : comp.props.ohms,
+              : labeled.props.ohms,
         },
       };
     case "power-supply": {
-      const nextSupply = patch.supplyType ?? comp.props.supplyType;
+      const nextSupply = patch.supplyType ?? labeled.props.supplyType;
       const defaultVoltage =
         nextSupply === "regulated-5v"
           ? "5V 2A 稳压"
@@ -336,11 +359,7 @@ function applyComponentPatch(
               ? "9V 方块电池"
               : "其他电源";
       return {
-        ...rest,
-        ...baseLabel,
-        type: "power-supply",
-        pins: {},
-        terminals: comp.terminals,
+        ...labeled,
         props: {
           supplyType: nextSupply,
           voltageLabel:
@@ -348,27 +367,20 @@ function applyComponentPatch(
               ? patch.voltageLabel
               : patch.supplyType !== undefined
                 ? defaultVoltage
-                : comp.props.voltageLabel,
+                : labeled.props.voltageLabel,
         },
       };
     }
     case "servo":
       return {
-        ...rest,
-        ...baseLabel,
-        type: "servo",
-        pins: {},
-        terminals: comp.terminals,
+        ...labeled,
         props: {
-          ...comp.props,
-          wireColors: patch.servoWireColors ?? comp.props.wireColors,
+          ...labeled.props,
+          wireColors: patch.servoWireColors ?? labeled.props.wireColors,
         },
       };
     default:
-      return {
-        ...rest,
-        ...baseLabel,
-      } as ComponentInstance;
+      return labeled;
   }
 }
 
@@ -443,8 +455,7 @@ export function editorReducer(
         board,
       );
       const graph = analyzeConnectivity(board, state.circuit);
-      // Verify single-hole occupancy before committing placement
-      const check = translateComponent(board, graph, created, 0, 0, true);
+      const check = validateComponentPlacement(board, graph, created);
       if (check.blocked) {
         return withToast(
           state,
@@ -568,38 +579,13 @@ export function editorReducer(
       }
       const delCompIds = new Set(state.selectedComponentIds);
       const delWireIds = new Set(state.selectedWireIds);
-
-      // Breadboard components leave breadboard wires untouched; terminal components
-      // detach attached wires into floating endpoints so the user sees G01 and can undo cleanly.
-      const nextWires: Wire[] = [];
-      for (const wire of state.circuit.wires) {
-        if (delWireIds.has(wire.id)) continue;
-        let nextFrom = wire.from;
-        let nextTo = wire.to;
-        if (
-          wire.from.kind === "terminal" &&
-          delCompIds.has(wire.from.componentId)
-        ) {
-          const pos = resolveEndpointPosition(
-            board,
-            state.circuit.components,
-            wire.from,
-          );
-          nextFrom = { kind: "floating", x: pos.x, y: pos.y };
-        }
-        if (
-          wire.to.kind === "terminal" &&
-          delCompIds.has(wire.to.componentId)
-        ) {
-          const pos = resolveEndpointPosition(
-            board,
-            state.circuit.components,
-            wire.to,
-          );
-          nextTo = { kind: "floating", x: pos.x, y: pos.y };
-        }
-        nextWires.push({ ...wire, from: nextFrom, to: nextTo });
-      }
+      const nextWires = detachDeletedTerminalWires(
+        board,
+        state.circuit.components,
+        state.circuit.wires,
+        delCompIds,
+        delWireIds,
+      );
 
       const nextCircuit: CircuitDocument = {
         ...state.circuit,
@@ -617,31 +603,8 @@ export function editorReducer(
 
     case "ADD_WIRE": {
       const graph = analyzeConnectivity(board, state.circuit);
-      // Reject inserting into occupied single-connection board-node or servo terminal
-      const checkEndpointOccupied = (ep: Endpoint): string | null => {
-        if (ep.kind === "board-node") {
-          const node = board.nodes.find((n) => n.id === ep.nodeId);
-          if (!node) return "未知孔位";
-          const occ = graph.nodeOccupancy.get(ep.nodeId) ?? [];
-          if (occ.length >= node.maxConnections) {
-            return `${node.displayName} 已被占用`;
-          }
-        } else if (ep.kind === "terminal") {
-          const key = `${ep.componentId}:${ep.pinKey}`;
-          const term = graph.terminalOccupancy.get(key);
-          if (
-            term &&
-            Number.isFinite(term.maxConnections) &&
-            term.occupants.length >= term.maxConnections
-          ) {
-            return `该接线端已达到最大连线数`;
-          }
-        }
-        return null;
-      };
-
-      const errFrom = checkEndpointOccupied(action.from);
-      const errTo = checkEndpointOccupied(action.to);
+      const errFrom = checkEndpointOccupancyError(board, graph, action.from);
+      const errTo = checkEndpointOccupancyError(board, graph, action.to);
       if (errFrom || errTo) {
         return withToast(
           state,
@@ -682,26 +645,18 @@ export function editorReducer(
 
     case "MOVE_WIRE_ENDPOINT": {
       const graph = analyzeConnectivity(board, state.circuit);
-      if (action.endpoint.kind === "board-node") {
-        const targetNodeId = action.endpoint.nodeId;
-        const node = board.nodes.find((n) => n.id === targetNodeId);
-        if (node) {
-          const occ = (graph.nodeOccupancy.get(node.id) ?? []).filter(
-            (o) =>
-              !(
-                o.kind === "wire" &&
-                o.wireId === action.wireId &&
-                o.end === action.end
-              ),
-          );
-          if (occ.length >= node.maxConnections) {
-            return withToast(
-              state,
-              "warning",
-              `${node.displayName} 已被占用，不能插入第二根线。`,
-            );
-          }
-        }
+      const occupancyErr = checkEndpointOccupancyError(
+        board,
+        graph,
+        action.endpoint,
+        { wireId: action.wireId, wireEnd: action.end },
+      );
+      if (occupancyErr) {
+        return withToast(
+          state,
+          "warning",
+          `${occupancyErr}，不能插入第二根线。`,
+        );
       }
       const nextCircuit: CircuitDocument = {
         ...state.circuit,
@@ -727,24 +682,14 @@ export function editorReducer(
     case "UPDATE_WIRE_PROPS": {
       const nextCircuit: CircuitDocument = {
         ...state.circuit,
-        wires: state.circuit.wires.map((w) => {
-          if (w.id !== action.wireId) return w;
-          const { label: _old, ...rest } = w;
-          void _old;
-          const nextLabel =
-            action.label !== undefined
-              ? action.label.trim()
-                ? { label: action.label.trim() }
-                : {}
-              : w.label
-                ? { label: w.label }
-                : {};
-          return {
-            ...rest,
-            ...nextLabel,
-            color: action.color ?? w.color,
-          };
-        }),
+        wires: state.circuit.wires.map((w) =>
+          w.id === action.wireId
+            ? {
+                ...withOptionalLabel(w, action.label),
+                color: action.color ?? w.color,
+              }
+            : w,
+        ),
       };
       return pushCircuit(state, nextCircuit);
     }

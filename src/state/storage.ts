@@ -26,7 +26,7 @@ export function saveDraft(doc: CircuitDocument): void {
   try {
     window.localStorage.setItem(DRAFT_KEY, serializeProject(doc));
   } catch {
-    // Ignore storage quota or private mode failures
+    return;
   }
 }
 
@@ -34,7 +34,7 @@ export function clearLocalDraft(): void {
   try {
     window.localStorage.removeItem(DRAFT_KEY);
   } catch {
-    // Ignore storage errors
+    return;
   }
 }
 
@@ -53,7 +53,7 @@ export function saveCustomReference(doc: CircuitDocument): void {
   try {
     window.localStorage.setItem(CUSTOM_REF_KEY, serializeProject(doc));
   } catch {
-    // Ignore storage errors
+    return;
   }
 }
 
@@ -76,6 +76,6 @@ export function savePreferences(prefs: StoredPreferences): void {
   try {
     window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
   } catch {
-    // Ignore storage errors
+    return;
   }
 }
