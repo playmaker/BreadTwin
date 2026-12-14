@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "dfr0100-uno-shield",
+  "selectedCourseId": null,
+  "components": [
+    {
+      "id": "r-photo",
+      "type": "resistor",
+      "x": 418,
+      "y": 380,
+      "rotation": 0,
+      "label": "误用 220Ω",
+      "pins": {
+        "a": {
+          "nodeId": "bb:c10:b2",
+          "x": 418,
+          "y": 380
+        },
+        "b": {
+          "nodeId": "bb:c13:b2",
+          "x": 484,
+          "y": 380
+        }
+      },
+      "props": {
+        "ohms": 220
+      }
+    },
+    {
+      "id": "pd1",
+      "type": "photodiode",
+      "x": 418,
+      "y": 402,
+      "rotation": 0,
+      "label": "光敏二极管",
+      "pins": {
+        "anode": {
+          "nodeId": "bb:c10:b3",
+          "x": 418,
+          "y": 402
+        },
+        "cathode": {
+          "nodeId": "bb:c8:b3",
+          "x": 374,
+          "y": 402
+        }
+      },
+      "props": {}
+    },
+    {
+      "id": "r-led",
+      "type": "resistor",
+      "x": 264,
+      "y": 248,
+      "rotation": 0,
+      "label": "LED 电阻",
+      "pins": {
+        "a": {
+          "nodeId": "bb:c3:t3",
+          "x": 264,
+          "y": 248
+        },
+        "b": {
+          "nodeId": "bb:c6:t3",
+          "x": 330,
+          "y": 248
+        }
+      },
+      "props": {
+        "ohms": 220
+      }
+    },
+    {
+      "id": "led1",
+      "type": "led",
+      "x": 330,
+      "y": 226,
+      "rotation": 0,
+      "label": "LED",
+      "pins": {
+        "anode": {
+          "nodeId": "bb:c6:t2",
+          "x": 330,
+          "y": 226
+        },
+        "cathode": {
+          "nodeId": "bb:c7:t2",
+          "x": 352,
+          "y": 226
+        }
+      },
+      "props": {
+        "color": "yellow"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w-5v",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "shield:5V_1"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c13:b1"
+      },
+      "color": "red",
+      "controlPoints": []
+    },
+    {
+      "id": "w-a0",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "uno:A0"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c10:b5"
+      },
+      "color": "blue",
+      "controlPoints": []
+    },
+    {
+      "id": "w-pgnd",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "bb:c8:b5"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "shield:GND_1"
+      },
+      "color": "black",
+      "controlPoints": []
+    },
+    {
+      "id": "w-d13",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "uno:D13"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c3:t1"
+      },
+      "color": "green",
+      "controlPoints": []
+    },
+    {
+      "id": "w-lgnd",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "bb:c7:t4"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "shield:GND_2"
+      },
+      "color": "black",
+      "controlPoints": []
+    }
+  ]
+}

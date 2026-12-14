@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "dfr0100-uno-shield",
+  "selectedCourseId": null,
+  "components": [
+    {
+      "id": "btn1",
+      "type": "button",
+      "x": 330,
+      "y": 204,
+      "rotation": 0,
+      "label": "方向错按钮",
+      "pins": {
+        "a1": {
+          "nodeId": "bb:c6:t1",
+          "x": 330,
+          "y": 204
+        },
+        "a2": {
+          "nodeId": "bb:c8:t1",
+          "x": 374,
+          "y": 204
+        },
+        "b1": {
+          "nodeId": "bb:c6:t3",
+          "x": 330,
+          "y": 248
+        },
+        "b2": {
+          "nodeId": "bb:c8:t3",
+          "x": 374,
+          "y": 248
+        }
+      },
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "shield:5V_1"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c6:t4"
+      },
+      "color": "red",
+      "controlPoints": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "uno:D9"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c8:t4"
+      },
+      "color": "green",
+      "controlPoints": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "shield:GND_1"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c10:t4"
+      },
+      "color": "black",
+      "controlPoints": []
+    }
+  ]
+}

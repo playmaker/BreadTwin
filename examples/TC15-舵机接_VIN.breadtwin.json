@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "dfr0100-uno-shield",
+  "selectedCourseId": null,
+  "components": [
+    {
+      "id": "servo1",
+      "type": "servo",
+      "x": 860,
+      "y": 140,
+      "rotation": 0,
+      "label": "9G 舵机",
+      "pins": {},
+      "terminals": {
+        "gnd": {
+          "x": 860,
+          "y": 160,
+          "maxConnections": 1,
+          "label": "棕/黑线 (地)"
+        },
+        "vcc": {
+          "x": 860,
+          "y": 182,
+          "maxConnections": 1,
+          "label": "红线 (电源 +)"
+        },
+        "signal": {
+          "x": 860,
+          "y": 204,
+          "maxConnections": 1,
+          "label": "橙/黄线 (信号)"
+        }
+      },
+      "props": {
+        "wireColors": {
+          "vcc": "red",
+          "gnd": "brown",
+          "signal": "orange"
+        },
+        "pinOrder": [
+          "gnd",
+          "vcc",
+          "signal"
+        ]
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w-vcc",
+      "from": {
+        "kind": "terminal",
+        "componentId": "servo1",
+        "pinKey": "vcc"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "uno:VIN"
+      },
+      "color": "red",
+      "controlPoints": []
+    },
+    {
+      "id": "w-gnd",
+      "from": {
+        "kind": "terminal",
+        "componentId": "servo1",
+        "pinKey": "gnd"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "shield:GND_1"
+      },
+      "color": "brown",
+      "controlPoints": []
+    },
+    {
+      "id": "w-sig",
+      "from": {
+        "kind": "terminal",
+        "componentId": "servo1",
+        "pinKey": "signal"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "uno:D9"
+      },
+      "color": "orange",
+      "controlPoints": []
+    }
+  ]
+}

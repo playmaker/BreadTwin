@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "dfr0100-uno-shield",
+  "selectedCourseId": null,
+  "components": [
+    {
+      "id": "led1",
+      "type": "led",
+      "x": 352,
+      "y": 226,
+      "rotation": 0,
+      "label": "LED",
+      "pins": {
+        "anode": {
+          "nodeId": "bb:c7:t2",
+          "x": 352,
+          "y": 226
+        },
+        "cathode": {
+          "nodeId": "bb:c8:t2",
+          "x": 374,
+          "y": 226
+        }
+      },
+      "props": {
+        "color": "red"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "uno:D13"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c7:t1"
+      },
+      "color": "green",
+      "controlPoints": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "bb:c8:t4"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "shield:GND_1"
+      },
+      "color": "black",
+      "controlPoints": []
+    }
+  ]
+}

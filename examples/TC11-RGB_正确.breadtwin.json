@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "dfr0100-uno-shield",
+  "selectedCourseId": null,
+  "components": [
+    {
+      "id": "rgb1",
+      "type": "rgb-led",
+      "x": 352,
+      "y": 358,
+      "rotation": 0,
+      "pins": {
+        "p1": {
+          "nodeId": "bb:c7:b1",
+          "x": 352,
+          "y": 358
+        },
+        "p2": {
+          "nodeId": "bb:c8:b1",
+          "x": 374,
+          "y": 358
+        },
+        "p3": {
+          "nodeId": "bb:c9:b1",
+          "x": 396,
+          "y": 358
+        },
+        "p4": {
+          "nodeId": "bb:c10:b1",
+          "x": 418,
+          "y": 358
+        }
+      },
+      "props": {
+        "pinOrder": [
+          "R",
+          "GND",
+          "G",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "r-r",
+      "type": "resistor",
+      "x": 352,
+      "y": 270,
+      "rotation": 0,
+      "pins": {
+        "a": {
+          "nodeId": "bb:c7:t4",
+          "x": 352,
+          "y": 270
+        },
+        "b": {
+          "nodeId": "bb:c7:b2",
+          "x": 352,
+          "y": 380
+        }
+      },
+      "props": {
+        "ohms": 220
+      }
+    },
+    {
+      "id": "r-g",
+      "type": "resistor",
+      "x": 396,
+      "y": 270,
+      "rotation": 0,
+      "pins": {
+        "a": {
+          "nodeId": "bb:c9:t4",
+          "x": 396,
+          "y": 270
+        },
+        "b": {
+          "nodeId": "bb:c9:b2",
+          "x": 396,
+          "y": 380
+        }
+      },
+      "props": {
+        "ohms": 220
+      }
+    },
+    {
+      "id": "r-b",
+      "type": "resistor",
+      "x": 418,
+      "y": 270,
+      "rotation": 0,
+      "pins": {
+        "a": {
+          "nodeId": "bb:c10:t4",
+          "x": 418,
+          "y": 270
+        },
+        "b": {
+          "nodeId": "bb:c10:b2",
+          "x": 418,
+          "y": 380
+        }
+      },
+      "props": {
+        "ohms": 220
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w-r",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "uno:D9"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c7:t1"
+      },
+      "color": "green",
+      "controlPoints": []
+    },
+    {
+      "id": "w-g",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "uno:D10"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c9:t1"
+      },
+      "color": "green",
+      "controlPoints": []
+    },
+    {
+      "id": "w-b",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "uno:D11"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c10:t1"
+      },
+      "color": "green",
+      "controlPoints": []
+    },
+    {
+      "id": "w-gnd",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "bb:c8:b4"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "shield:GND_1"
+      },
+      "color": "black",
+      "controlPoints": []
+    }
+  ]
+}

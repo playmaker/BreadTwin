@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "dfr0100-uno-shield",
+  "selectedCourseId": null,
+  "components": [
+    {
+      "id": "lm1",
+      "type": "lm35",
+      "x": 440,
+      "y": 380,
+      "rotation": 0,
+      "label": "LM35",
+      "pins": {
+        "left": {
+          "nodeId": "bb:c11:b2",
+          "x": 440,
+          "y": 380
+        },
+        "mid": {
+          "nodeId": "bb:c12:b2",
+          "x": 462,
+          "y": 380
+        },
+        "right": {
+          "nodeId": "bb:c13:b2",
+          "x": 484,
+          "y": 380
+        }
+      },
+      "props": {
+        "facing": "front"
+      }
+    },
+    {
+      "id": "buz1",
+      "type": "buzzer",
+      "x": 308,
+      "y": 248,
+      "rotation": 0,
+      "label": "蜂鸣器",
+      "pins": {
+        "pos": {
+          "nodeId": "bb:c5:t3",
+          "x": 308,
+          "y": 248
+        },
+        "neg": {
+          "nodeId": "bb:c7:t3",
+          "x": 352,
+          "y": 248
+        }
+      },
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w-lgnd",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "shield:GND_1"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c11:b1"
+      },
+      "color": "black",
+      "controlPoints": []
+    },
+    {
+      "id": "w-a0",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "uno:A0"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c12:b5"
+      },
+      "color": "blue",
+      "controlPoints": []
+    },
+    {
+      "id": "w-r5v",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "shield:5V_1"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c13:b5"
+      },
+      "color": "red",
+      "controlPoints": []
+    },
+    {
+      "id": "w-d8",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "uno:D8"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c5:t1"
+      },
+      "color": "green",
+      "controlPoints": []
+    },
+    {
+      "id": "w-bgnd",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "bb:c7:t4"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "shield:GND_2"
+      },
+      "color": "black",
+      "controlPoints": []
+    }
+  ]
+}
