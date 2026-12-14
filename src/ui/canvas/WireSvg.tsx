@@ -12,6 +12,7 @@ export interface WireSvgProps {
   ghost?: boolean;
   readonly?: boolean;
   wireMode?: boolean;
+  allowEndpointDrag?: boolean;
   onSelect?: (wireId: WireId, e: React.PointerEvent) => void;
   onDoubleClickWire?: (wire: Wire, e: React.MouseEvent) => void;
   onEndpointPointerDown?: (
@@ -41,6 +42,7 @@ export function WireSvg({
   ghost = false,
   readonly = false,
   wireMode = false,
+  allowEndpointDrag = true,
   onSelect,
   onDoubleClickWire,
   onEndpointPointerDown,
@@ -52,7 +54,7 @@ export function WireSvg({
   const d = buildWirePathD(start, end, wire.controlPoints);
   const meta = WIRE_COLOR_MAP[wire.color];
   const isWhite = wire.color === "white";
-  const interactive = !ghost && !readonly && !wireMode;
+  const bodyInteractive = !ghost && !readonly && !wireMode;
 
   const midPoint: Point =
     wire.controlPoints.length > 0
@@ -60,18 +62,16 @@ export function WireSvg({
       : { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
 
   return (
-    <g
-      opacity={ghost ? 0.38 : 1}
-      pointerEvents={interactive ? "auto" : "none"}
-      style={{ cursor: interactive ? "pointer" : "default" }}
-    >
-      {interactive && (
+    <g opacity={ghost ? 0.38 : 1} pointerEvents="none">
+      {bodyInteractive && (
         <path
           d={d}
           fill="none"
           stroke="transparent"
           strokeWidth={14}
           strokeLinecap="round"
+          pointerEvents="stroke"
+          style={{ cursor: "pointer" }}
           onPointerDown={(e) => {
             e.stopPropagation();
             onSelect?.(wire.id, e);
@@ -146,29 +146,48 @@ export function WireSvg({
           { end: "from" as const, pt: start, ep: wire.from },
           { end: "to" as const, pt: end, ep: wire.to },
         ] as const
-      ).map(({ end: endKey, pt, ep }) => (
-        <g key={endKey}>
-          <circle
-            cx={pt.x}
-            cy={pt.y}
-            r={selected ? 5.5 : 4.2}
-            fill={meta.stroke}
-            stroke={selected ? "#0284c7" : "#0f172a"}
-            strokeWidth={selected ? 2 : 1.2}
-            style={{ cursor: !readonly && selected ? "grab" : "pointer" }}
-            onPointerDown={
-              readonly || ghost
-                ? undefined
-                : (e) => {
-                    e.stopPropagation();
-                    if (selected) {
-                      onEndpointPointerDown?.(wire, endKey, e);
-                    } else {
-                      onSelect?.(wire.id, e);
-                    }
-                  }
-            }
-          />
+      ).map(({ end: endKey, pt, ep }) => {
+        const canGrabEndpoint =
+          !ghost &&
+          !readonly &&
+          allowEndpointDrag &&
+          (!wireMode || ep.kind !== "terminal");
+
+        return (
+          <g key={endKey}>
+            {canGrabEndpoint && (
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r={12}
+                fill="transparent"
+                pointerEvents="all"
+                style={{ cursor: "grab" }}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  onSelect?.(wire.id, e);
+                  onEndpointPointerDown?.(wire, endKey, e);
+                }}
+              />
+            )}
+            <circle
+              cx={pt.x}
+              cy={pt.y}
+              r={selected ? 6.5 : 4.5}
+              fill={selected ? "#ffffff" : meta.stroke}
+              stroke={selected ? "#0284c7" : "#0f172a"}
+              strokeWidth={selected ? 2.4 : 1.2}
+              pointerEvents="none"
+            />
+            {selected && (
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r={2.5}
+                fill={meta.stroke}
+                pointerEvents="none"
+              />
+            )}
           {ep.kind === "floating" && !ghost && (
             <g pointerEvents="none">
               <circle
@@ -188,15 +207,16 @@ export function WireSvg({
               />
             </g>
           )}
-        </g>
-      ))}
+          </g>
+        );
+      })}
 
       {selected &&
-        !readonly &&
-        !ghost &&
+        bodyInteractive &&
         wire.controlPoints.map((cp, idx) => (
           <g
             key={idx}
+            pointerEvents="all"
             style={{ cursor: "grab" }}
             onPointerDown={(e) => {
               e.stopPropagation();

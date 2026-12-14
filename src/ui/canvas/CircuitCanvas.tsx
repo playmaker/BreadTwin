@@ -80,7 +80,9 @@ type DragSession =
       kind: "move-wire-end";
       wire: Wire;
       end: "from" | "to";
+      startPos: Point;
       currentWorld: Point;
+      moved: boolean;
     }
   | {
       kind: "move-wire-cp";
@@ -171,7 +173,6 @@ export function CircuitCanvas({
     }
     return findSnapTarget(board, circuit.components, graph, cursorWorld.x, cursorWorld.y);
   }, [activeTool, board, circuit.components, cursorWorld, drag, graph, readonly]);
-
   const activeInspectNodeId =
     hoveredNodeId ??
     (snapCandidate?.kind === "board-node" ? snapCandidate.nodeId ?? null : null) ??
@@ -432,7 +433,14 @@ export function CircuitCanvas({
     e.stopPropagation();
     const world = clientToWorld(e.clientX, e.clientY);
     svgRef.current?.setPointerCapture(e.pointerId);
-    setDrag({ kind: "move-wire-end", wire, end, currentWorld: world });
+    setDrag({
+      kind: "move-wire-end",
+      wire,
+      end,
+      startPos: world,
+      currentWorld: world,
+      moved: false,
+    });
   };
 
   const handleWireCpPointerDown = (
@@ -487,11 +495,26 @@ export function CircuitCanvas({
       return;
     }
 
+    if (drag.kind === "move-wire-end") {
+      const dist = Math.hypot(world.x - drag.startPos.x, world.y - drag.startPos.y);
+      setDrag({
+        ...drag,
+        currentWorld: world,
+        moved: drag.moved || dist > 4,
+      });
+      return;
+    }
+
     setDrag({ ...drag, currentWorld: world });
   };
 
   const handlePointerUp = () => {
     if (!drag || !dispatch) return;
+
+    if (drag.kind === "move-wire-end" && !drag.moved) {
+      setDrag(null);
+      return;
+    }
 
     if (drag.kind === "move-component") {
       const dx = drag.currentWorld.x - drag.startWorld.x;
@@ -661,13 +684,30 @@ export function CircuitCanvas({
       };
     }
     if (snapCandidate) {
+      const attemptingInsert =
+        drag?.kind === "draw-wire" ||
+        drag?.kind === "move-wire-end" ||
+        drag?.kind === "bend-pin" ||
+        activeTool.kind === "place" ||
+        (activeTool.kind === "wire" && activeTool.startEndpoint !== null);
+
+      const hasWireEndHere =
+        snapCandidate.kind === "board-node" &&
+        snapCandidate.nodeId !== undefined &&
+        (graph.nodeOccupancy.get(snapCandidate.nodeId) ?? []).some(
+          (o) => o.kind === "wire",
+        );
+
+      const showOccupiedDanger = snapCandidate.occupied && attemptingInsert;
       return {
         x: snapCandidate.x + 14,
         y: snapCandidate.y - 16,
-        text: snapCandidate.occupied
+        text: showOccupiedDanger
           ? `不可插入（已占用）：${snapCandidate.displayName}`
-          : snapCandidate.displayName,
-        danger: snapCandidate.occupied,
+          : !attemptingInsert && hasWireEndHere
+            ? `${snapCandidate.displayName}（拖动线头可改孔）`
+            : snapCandidate.displayName,
+        danger: showOccupiedDanger,
       };
     }
     if (hoveredNodeId) {
@@ -828,6 +868,10 @@ export function CircuitCanvas({
             issueHighlighted={issueWireSet.has(wire.id)}
             readonly={readonly}
             wireMode={activeTool.kind === "wire"}
+            allowEndpointDrag={
+              !readonly &&
+              !(activeTool.kind === "wire" && activeTool.startEndpoint !== null)
+            }
             onSelect={(id, e) =>
               dispatch?.({
                 type: "SELECT",

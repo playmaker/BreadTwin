@@ -284,44 +284,59 @@ body,
   line-height: 1.4;
 }
 
-.bt-kit-list {
+.bt-kit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.bt-kit-tile {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.bt-kit-card {
-  text-align: left;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  text-align: center;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 8px 10px;
+  padding: 8px 6px 7px;
   background: #ffffff;
   cursor: grab;
-  transition: border-color 0.12s, background 0.12s, box-shadow 0.12s;
+  transition: border-color 0.12s, background 0.12s, box-shadow 0.12s, transform 0.08s;
 }
 
-.bt-kit-card:hover {
+.bt-kit-tile:hover {
   border-color: var(--accent);
   background: #f8fbff;
+  transform: translateY(-1px);
 }
 
-.bt-kit-card.is-active {
+.bt-kit-tile.is-active {
   border-color: var(--accent);
   background: var(--accent-soft);
-  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.2);
 }
 
-.bt-kit-card-head {
+.bt-kit-thumb {
+  display: block;
+  width: 60px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.bt-kit-tile-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-main);
+}
+
+.bt-kit-tile-tags {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 3px;
-}
-
-.bt-kit-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-main);
+  justify-content: center;
+  gap: 3px;
+  min-height: 15px;
 }
 
 .bt-badge-soft,
@@ -340,12 +355,6 @@ body,
 .bt-badge-amber {
   background: #fef3c7;
   color: #b45309;
-}
-
-.bt-kit-desc {
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: var(--text-soft);
 }
 
 /* Course sidebar elements */

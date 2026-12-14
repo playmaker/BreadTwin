@@ -9,6 +9,7 @@ import type {
   ReferenceSource,
 } from "../../state/editorReducer";
 import { WIRE_COLOR_LIST } from "../canvas/colors";
+import { ComponentThumbnail } from "./ComponentThumbnail";
 
 export interface LeftSidebarProps {
   activeTool: ActiveTool;
@@ -141,7 +142,7 @@ export function LeftSidebar({
               <div className="bt-section-title">
                 {CATEGORY_LABELS[category] ?? category}
               </div>
-              <div className="bt-kit-list">
+              <div className="bt-kit-grid">
                 {items.map((item) => {
                   const isActive =
                     activeTool.kind === "place" &&
@@ -151,6 +152,7 @@ export function LeftSidebar({
                       key={item.type}
                       type="button"
                       draggable
+                      title={`${item.name}：${item.shortDescription}`}
                       onDragStart={(e) => {
                         e.dataTransfer.setData(
                           "application/x-breadtwin-component",
@@ -159,10 +161,11 @@ export function LeftSidebar({
                         e.dataTransfer.effectAllowed = "copy";
                       }}
                       onClick={() => handleSelectComponent(item.type)}
-                      className={`bt-kit-card ${isActive ? "is-active" : ""}`}
+                      className={`bt-kit-tile ${isActive ? "is-active" : ""}`}
                     >
-                      <div className="bt-kit-card-head">
-                        <span className="bt-kit-name">{item.name}</span>
+                      <ComponentThumbnail type={item.type} />
+                      <span className="bt-kit-tile-name">{item.name}</span>
+                      <div className="bt-kit-tile-tags">
                         {item.bendable && (
                           <span className="bt-badge-soft">可弯脚</span>
                         )}
@@ -170,7 +173,6 @@ export function LeftSidebar({
                           <span className="bt-badge-amber">板外</span>
                         )}
                       </div>
-                      <div className="bt-kit-desc">{item.shortDescription}</div>
                     </button>
                   );
                 })}
