@@ -181,14 +181,14 @@ export function BoardSvg({
             opacity={0.5}
           />
           <text
-            x={visual.usbPort.x + visual.usbPort.width / 2}
-            y={visual.usbPort.y + visual.usbPort.height + 14}
+            x={visual.usbPort.x + visual.usbPort.width / 2 - 4}
+            y={visual.usbPort.y + visual.usbPort.height / 2 + 16}
             textAnchor="middle"
-            fontSize={9.5}
-            fill="#475569"
-            fontWeight={600}
+            fontSize={8.5}
+            fill="#334155"
+            fontWeight={700}
           >
-            USB 供电
+            仅供电
           </text>
         </g>
       )}
@@ -252,7 +252,7 @@ export function BoardSvg({
           bank.labelPosition === "top"
             ? bank.rect.y - 8
             : bank.labelPosition === "bottom"
-              ? bank.rect.y + bank.rect.height + 28
+              ? bank.rect.y + bank.rect.height + 16
               : bank.rect.y - 8;
         return (
           <g key={bank.id}>

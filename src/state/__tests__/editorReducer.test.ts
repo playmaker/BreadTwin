@@ -123,5 +123,26 @@ describe("editorReducer state machine and snapping", () => {
     state = editorReducer(state, { type: "UNDO" });
     expect(state.circuit.components).toHaveLength(1);
     expect(state.circuit.wires[0]?.from.kind).toBe("terminal");
+
+    // Copy + paste & save custom reference must preserve Infinity maxConnections on power-supply
+    state = editorReducer(state, {
+      type: "SELECT",
+      componentIds: [psu.id],
+      wireIds: [],
+    });
+    state = editorReducer(state, { type: "COPY_SELECTED" });
+    state = editorReducer(state, { type: "PASTE" });
+    const pastedPsu = state.circuit.components[1];
+    expect(pastedPsu?.type).toBe("power-supply");
+    if (pastedPsu?.type === "power-supply") {
+      expect(pastedPsu.terminals.pos.maxConnections).toBe(Number.POSITIVE_INFINITY);
+      expect(pastedPsu.terminals.neg.maxConnections).toBe(Number.POSITIVE_INFINITY);
+    }
+
+    state = editorReducer(state, { type: "SAVE_CUSTOM_REFERENCE" });
+    const refPsu = state.customReference?.components[0];
+    if (refPsu?.type === "power-supply") {
+      expect(refPsu.terminals.neg.maxConnections).toBe(Number.POSITIVE_INFINITY);
+    }
   });
 });

@@ -232,9 +232,7 @@ export function LeftSidebar({
                   onClick={() =>
                     dispatch({
                       type: "LOAD_CIRCUIT",
-                      circuit: JSON.parse(
-                        JSON.stringify(activeCourse.referenceCircuit),
-                      ) as CircuitDocument,
+                      circuit: structuredClone(activeCourse.referenceCircuit),
                       notice: `已载入「${activeCourse.title}」参考电路。`,
                     })
                   }

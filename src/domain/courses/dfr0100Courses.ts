@@ -643,14 +643,14 @@ export const DFR0100_COURSES: readonly CourseExperiment[] = [
     referenceCircuit: doc(
       week9ServoBasicId,
       [
-        makeServo("servo1", 860, 130, "9G 舵机"),
-        makePowerSupply("psu1", "regulated-5v", 860, 360, "独立稳压 5V"),
+        makeServo("servo1", 860, 165, "9G 舵机"),
+        makePowerSupply("psu1", "regulated-5v", 860, 385, "独立稳压 5V"),
       ],
       [
-        makeWire("w-vcc", termEp("servo1", "vcc"), termEp("psu1", "pos"), "red", [{ x: 825, y: 270 }]),
-        makeWire("w-sgnd", termEp("servo1", "gnd"), termEp("psu1", "neg"), "brown", [{ x: 810, y: 290 }]),
+        makeWire("w-vcc", termEp("servo1", "vcc"), termEp("psu1", "pos"), "red", [{ x: 825, y: 295 }]),
+        makeWire("w-sgnd", termEp("servo1", "gnd"), termEp("psu1", "neg"), "brown", [{ x: 810, y: 315 }]),
         makeWire("w-cgnd", termEp("psu1", "neg"), boardEp("shield:GND_3"), "black"),
-        makeWire("w-sig", termEp("servo1", "signal"), boardEp("uno:D9"), "orange", [{ x: 640, y: 150 }]),
+        makeWire("w-sig", termEp("servo1", "signal"), boardEp("uno:D9"), "orange", [{ x: 640, y: 170 }]),
       ],
     ),
   },
@@ -681,15 +681,15 @@ export const DFR0100_COURSES: readonly CourseExperiment[] = [
     referenceCircuit: doc(
       week9ServoPotId,
       [
-        makeServo("servo1", 860, 130, "9G 舵机"),
-        makePowerSupply("psu1", "regulated-5v", 860, 360, "独立稳压 5V"),
+        makeServo("servo1", 860, 165, "9G 舵机"),
+        makePowerSupply("psu1", "regulated-5v", 860, 385, "独立稳压 5V"),
         makePotentiometer("pot1", "bb:c8:b2", "bb:c9:b2", "bb:c10:b2", 10000, "10kΩ 电位器"),
       ],
       [
-        makeWire("w-vcc", termEp("servo1", "vcc"), termEp("psu1", "pos"), "red", [{ x: 825, y: 270 }]),
-        makeWire("w-sgnd", termEp("servo1", "gnd"), termEp("psu1", "neg"), "brown", [{ x: 810, y: 290 }]),
+        makeWire("w-vcc", termEp("servo1", "vcc"), termEp("psu1", "pos"), "red", [{ x: 825, y: 295 }]),
+        makeWire("w-sgnd", termEp("servo1", "gnd"), termEp("psu1", "neg"), "brown", [{ x: 810, y: 315 }]),
         makeWire("w-cgnd", termEp("psu1", "neg"), boardEp("shield:GND_3"), "black"),
-        makeWire("w-sig", termEp("servo1", "signal"), boardEp("uno:D9"), "orange", [{ x: 640, y: 150 }]),
+        makeWire("w-sig", termEp("servo1", "signal"), boardEp("uno:D9"), "orange", [{ x: 640, y: 170 }]),
         makeWire("w-p5v", boardEp("shield:5V_1"), boardEp("bb:c8:b1"), "red"),
         makeWire("w-pa0", boardEp("uno:A0"), boardEp("bb:c9:b5"), "blue"),
         makeWire("w-pgnd", boardEp("bb:c10:b5"), boardEp("shield:GND_1"), "black"),

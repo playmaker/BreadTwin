@@ -808,7 +808,7 @@ export function editorReducer(
       const pastedComps: ComponentInstance[] = [];
       for (const orig of state.clipboard.components) {
         const cloned: ComponentInstance = {
-          ...JSON.parse(JSON.stringify(orig)),
+          ...structuredClone(orig),
           id: genComponentId(orig.type),
         };
         const shifted = translateComponent(board, graph, cloned, 22, 22, true);
@@ -870,7 +870,7 @@ export function editorReducer(
       return withToast(
         {
           ...state,
-          customReference: JSON.parse(JSON.stringify(state.circuit)) as CircuitDocument,
+          customReference: structuredClone(state.circuit),
           referenceSource: "custom",
         },
         "info",

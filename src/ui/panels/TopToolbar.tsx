@@ -41,9 +41,8 @@ export function TopToolbar({
     <header className="bt-topbar">
       <div className="bt-brand">
         <div className="bt-brand-title">BreadTwin</div>
-        <div className="bt-brand-sub">面包板孪生台</div>
-        <span className="bt-board-pill" title={board.description}>
-          {board.name}
+        <span className="bt-board-pill" title={`${board.name}：${board.description}`}>
+          UNO R3 · 170孔扩展板
         </span>
       </div>
 

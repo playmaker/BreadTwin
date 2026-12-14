@@ -470,9 +470,11 @@ function PotentiometerGraphic({ comp }: { comp: PotentiometerComponent }) {
       />
       <circle cx={cx} cy={cy - 28} r={11} fill="#e2e8f0" stroke="#475569" strokeWidth={1.5} />
       <line x1={cx} y1={cy - 28} x2={cx + 6} y2={cy - 35} stroke="#1e293b" strokeWidth={2.4} strokeLinecap="round" />
-      <text x={cx} y={cy - 48} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="#1e40af">
-        {formatOhms(comp.props.ohms)} 电位器
-      </text>
+      {!comp.label && (
+        <text x={cx} y={cy - 49} textAnchor="middle" fontSize={8.5} fontWeight={700} fill="#1e40af">
+          {formatOhms(comp.props.ohms)} 电位器
+        </text>
+      )}
     </g>
   );
 }
@@ -767,10 +769,16 @@ export function ComponentSvg({
       {renderComponentBody(component, readonly, onTerminalPointerDown)}
 
       {/* Optional custom component label */}
-      {component.label && !ghost && (
+      {component.label &&
+        !ghost &&
+        !(component.type === "servo" && component.label === "9G 舵机") && (
         <text
           x={(minX + maxX) / 2}
-          y={minY - 5}
+          y={
+            component.type === "potentiometer"
+              ? component.y - 49
+              : minY - 5
+          }
           textAnchor="middle"
           fontSize={9.5}
           fontWeight={700}
