@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { DFR0100_UNO_SHIELD, getNodeById } from "../../domain/boards/registry";
+import { nodeId } from "../../domain/types";
+import {
+  createInitialEditorState,
+  editorReducer,
+  MAX_UNDO_HISTORY,
+} from "../editorReducer";
+
+describe("editorReducer state machine and snapping", () => {
+  it("supports placing components, magnetic snapping, rejecting occupied holes, and 50+ undo/redo steps", () => {
+    let state = createInitialEditorState();
+    const c4t2 = getNodeById(DFR0100_UNO_SHIELD, nodeId("bb:c4:t2"))!;
+
+    // Place an LED on c4:t2 (snaps anode=c4:t2, cathode=c5:t2)
+    state = editorReducer(state, {
+      type: "PLACE_COMPONENT",
+      componentType: "led",
+      x: c4t2.x + 3,
+      y: c4t2.y - 2,
+    });
+    expect(state.circuit.components).toHaveLength(1);
+    const led = state.circuit.components[0]!;
+    expect(led.type).toBe("led");
+    if (led.type === "led") {
+      expect(led.pins.anode.nodeId).toBe(nodeId("bb:c4:t2"));
+      expect(led.pins.cathode.nodeId).toBe(nodeId("bb:c5:t2"));
+    }
+
+    // Attempt placing another LED on the exact same hole -> rejected with toast
+    const beforeCount = state.circuit.components.length;
+    state = editorReducer(state, {
+      type: "PLACE_COMPONENT",
+      componentType: "led",
+      x: c4t2.x,
+      y: c4t2.y,
+    });
+    expect(state.circuit.components).toHaveLength(beforeCount);
+    expect(state.toast?.kind).toBe("warning");
+
+    // Flip 2-pin LED ends
+    state = editorReducer(state, { type: "FLIP_SELECTED" });
+    const flipped = state.circuit.components[0]!;
+    if (flipped.type === "led") {
+      expect(flipped.pins.anode.nodeId).toBe(nodeId("bb:c5:t2"));
+      expect(flipped.pins.cathode.nodeId).toBe(nodeId("bb:c4:t2"));
+    }
+
+    // Bend single leg of LED to c7:t2
+    const c7t2 = getNodeById(DFR0100_UNO_SHIELD, nodeId("bb:c7:t2"))!;
+    state = editorReducer(state, {
+      type: "MOVE_BENDABLE_PIN",
+      componentId: flipped.id,
+      pinKey: "anode",
+      x: c7t2.x,
+      y: c7t2.y,
+    });
+    const bent = state.circuit.components[0]!;
+    if (bent.type === "led") {
+      expect(bent.pins.anode.nodeId).toBe(nodeId("bb:c7:t2"));
+      expect(bent.pins.cathode.nodeId).toBe(nodeId("bb:c4:t2"));
+    }
+
+    // Verify 60 undoable changes (>50 requirement, capped cleanly at MAX_UNDO_HISTORY)
+    for (let i = 0; i < 60; i++) {
+      state = editorReducer(state, {
+        type: "UPDATE_COMPONENT_PROPS",
+        componentId: bent.id,
+        patch: { label: `LED-${i}` },
+      });
+    }
+    expect(state.past.length).toBeGreaterThanOrEqual(55);
+    expect(state.past.length).toBeLessThanOrEqual(MAX_UNDO_HISTORY);
+
+    for (let i = 0; i < 60; i++) {
+      state = editorReducer(state, { type: "UNDO" });
+    }
+    expect(state.circuit.components[0]?.label).toBeUndefined();
+
+    state = editorReducer(state, { type: "REDO" });
+    expect(state.circuit.components[0]?.label).toBe("LED-0");
+  });
+
+  it("auto-selects wire colors by starting node and converts wires to floating when deleting a terminal component", () => {
+    let state = createInitialEditorState();
+    state = editorReducer(state, {
+      type: "PLACE_COMPONENT",
+      componentType: "power-supply",
+      x: 860,
+      y: 360,
+    });
+    const psu = state.circuit.components[0]!;
+
+    // Add wire from PSU neg to shield GND_1 -> auto black
+    state = editorReducer(state, {
+      type: "ADD_WIRE",
+      from: { kind: "terminal", componentId: psu.id, pinKey: "neg" },
+      to: { kind: "board-node", nodeId: nodeId("shield:GND_1") },
+    });
+    expect(state.circuit.wires).toHaveLength(1);
+    expect(state.circuit.wires[0]?.color).toBe("black");
+
+    // Add second wire on the same PSU neg terminal (multi-wire allowed!)
+    state = editorReducer(state, {
+      type: "ADD_WIRE",
+      from: { kind: "terminal", componentId: psu.id, pinKey: "neg" },
+      to: { kind: "board-node", nodeId: nodeId("bb:c10:b5") },
+    });
+    expect(state.circuit.wires).toHaveLength(2);
+
+    // Delete PSU -> attached wires become floating (not crashed, undoable)
+    state = editorReducer(state, {
+      type: "SELECT",
+      componentIds: [psu.id],
+      wireIds: [],
+    });
+    state = editorReducer(state, { type: "DELETE_SELECTED" });
+    expect(state.circuit.components).toHaveLength(0);
+    expect(state.circuit.wires).toHaveLength(2);
+    expect(state.circuit.wires[0]?.from.kind).toBe("floating");
+
+    // Undo restores PSU and terminal wire endpoints
+    state = editorReducer(state, { type: "UNDO" });
+    expect(state.circuit.components).toHaveLength(1);
+    expect(state.circuit.wires[0]?.from.kind).toBe("terminal");
+  });
+});
