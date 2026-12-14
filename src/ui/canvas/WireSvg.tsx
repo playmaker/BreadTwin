@@ -11,6 +11,7 @@ export interface WireSvgProps {
   issueHighlighted: boolean;
   ghost?: boolean;
   readonly?: boolean;
+  wireMode?: boolean;
   onSelect?: (wireId: WireId, e: React.PointerEvent) => void;
   onDoubleClickWire?: (wire: Wire, e: React.MouseEvent) => void;
   onEndpointPointerDown?: (
@@ -39,6 +40,7 @@ export function WireSvg({
   issueHighlighted,
   ghost = false,
   readonly = false,
+  wireMode = false,
   onSelect,
   onDoubleClickWire,
   onEndpointPointerDown,
@@ -50,6 +52,7 @@ export function WireSvg({
   const d = buildWirePathD(start, end, wire.controlPoints);
   const meta = WIRE_COLOR_MAP[wire.color];
   const isWhite = wire.color === "white";
+  const interactive = !ghost && !readonly && !wireMode;
 
   const midPoint: Point =
     wire.controlPoints.length > 0
@@ -59,10 +62,10 @@ export function WireSvg({
   return (
     <g
       opacity={ghost ? 0.38 : 1}
-      pointerEvents={ghost ? "none" : "auto"}
-      style={{ cursor: readonly ? "default" : "pointer" }}
+      pointerEvents={interactive ? "auto" : "none"}
+      style={{ cursor: interactive ? "pointer" : "default" }}
     >
-      {!readonly && !ghost && (
+      {interactive && (
         <path
           d={d}
           fill="none"

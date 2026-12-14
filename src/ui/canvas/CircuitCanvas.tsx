@@ -134,18 +134,6 @@ export function CircuitCanvas({
     [board.viewport.height, board.viewport.width, svgRef, view.panX, view.panY, view.zoom],
   );
 
-  const activeInspectNodeId = hoveredNodeId ?? focusedNodeId;
-  const netHighlights = useMemo(() => {
-    if (!activeInspectNodeId) {
-      return {
-        halfRowNodeIds: new Set<NodeId>(),
-        netNodeIds: new Set<NodeId>(),
-        netWireIds: new Set<WireId>(),
-      };
-    }
-    return getRelatedHighlightNodeIds(board, graph, activeInspectNodeId);
-  }, [activeInspectNodeId, board, graph]);
-
   const issueNodeSet = useMemo(
     () => new Set<NodeId>(focusedIssue?.targetNodeIds ?? []),
     [focusedIssue],
@@ -175,20 +163,29 @@ export function CircuitCanvas({
         ignore: { componentId: drag.component.id, pinKey: drag.pinKey },
       });
     }
-    if (activeTool.kind === "wire") {
-      return findSnapTarget(board, circuit.components, graph, cursorWorld.x, cursorWorld.y);
-    }
     if (activeTool.kind === "place") {
       const isOffboard =
         activeTool.componentType === "servo" ||
         activeTool.componentType === "power-supply";
       if (isOffboard) return null;
-      return findSnapTarget(board, [], graph, cursorWorld.x, cursorWorld.y, {
-        breadboardOnly: true,
-      });
     }
-    return null;
+    return findSnapTarget(board, circuit.components, graph, cursorWorld.x, cursorWorld.y);
   }, [activeTool, board, circuit.components, cursorWorld, drag, graph, readonly]);
+
+  const activeInspectNodeId =
+    hoveredNodeId ??
+    (snapCandidate?.kind === "board-node" ? snapCandidate.nodeId ?? null : null) ??
+    focusedNodeId;
+  const netHighlights = useMemo(() => {
+    if (!activeInspectNodeId) {
+      return {
+        halfRowNodeIds: new Set<NodeId>(),
+        netNodeIds: new Set<NodeId>(),
+        netWireIds: new Set<WireId>(),
+      };
+    }
+    return getRelatedHighlightNodeIds(board, graph, activeInspectNodeId);
+  }, [activeInspectNodeId, board, graph]);
 
   const draggedComponentPreview = useMemo(() => {
     if (drag?.kind === "move-component") {
@@ -343,14 +340,35 @@ export function CircuitCanvas({
     });
   };
 
+  const findUnoccupiedBoardNodeUnderCursor = useCallback(
+    (world: Point, radius = 8.5): BoardNode | null => {
+      let best: BoardNode | null = null;
+      let bestDistSq = radius * radius;
+      for (const node of board.nodes) {
+        const dx = node.x - world.x;
+        const dy = node.y - world.y;
+        const distSq = dx * dx + dy * dy;
+        if (distSq <= bestDistSq) {
+          const occupants = graph.nodeOccupancy.get(node.id) ?? [];
+          if (occupants.length < node.maxConnections) {
+            bestDistSq = distSq;
+            best = node;
+          }
+        }
+      }
+      return best;
+    },
+    [board.nodes, graph.nodeOccupancy],
+  );
+
   const handleComponentBodyPointerDown = (
     comp: ComponentInstance,
     e: React.PointerEvent,
   ) => {
     if (readonly || !dispatch) return;
     e.stopPropagation();
+    const world = clientToWorld(e.clientX, e.clientY);
     if (activeTool.kind === "place") {
-      const world = clientToWorld(e.clientX, e.clientY);
       dispatch({
         type: "PLACE_COMPONENT",
         componentType: activeTool.componentType,
@@ -359,13 +377,26 @@ export function CircuitCanvas({
       });
       return;
     }
+    const holeUnderClick = findUnoccupiedBoardNodeUnderCursor(world, 8.5);
+    if (holeUnderClick) {
+      if (e.shiftKey) {
+        dispatch({
+          type: "SELECT",
+          componentIds: [comp.id],
+          wireIds: [],
+          additive: true,
+        });
+      } else {
+        handleNodePointerDown(holeUnderClick, e);
+      }
+      return;
+    }
     dispatch({
       type: "SELECT",
       componentIds: [comp.id],
       wireIds: [],
       additive: e.shiftKey,
     });
-    const world = clientToWorld(e.clientX, e.clientY);
     svgRef.current?.setPointerCapture(e.pointerId);
     setDrag({
       kind: "move-component",
@@ -419,6 +450,12 @@ export function CircuitCanvas({
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const world = clientToWorld(e.clientX, e.clientY);
     setCursorWorld(world);
+    if (!drag && !readonly && dispatch) {
+      const emptyHole = findUnoccupiedBoardNodeUnderCursor(world, 8.5);
+      if (emptyHole && emptyHole.id !== hoveredNodeId) {
+        dispatch({ type: "SET_HOVERED_NODE", nodeId: emptyHole.id });
+      }
+    }
     if (!drag || !dispatch) return;
 
     if (drag.kind === "pan") {
@@ -646,7 +683,6 @@ export function CircuitCanvas({
     }
     return null;
   }, [board.nodes, cursorWorld, draggedComponentPreview, hoveredNodeId, readonly, snapCandidate]);
-
   const vbW = board.viewport.width / view.zoom;
   const vbH = board.viewport.height / view.zoom;
   const viewBox = `${view.panX} ${view.panY} ${vbW} ${vbH}`;
@@ -757,6 +793,7 @@ export function CircuitCanvas({
             selected={!readonly && selectedComponentIds.includes(comp.id)}
             issueHighlighted={issueCompSet.has(comp.id)}
             readonly={readonly}
+            wireMode={activeTool.kind === "wire"}
             onBodyPointerDown={handleComponentBodyPointerDown}
             onPinPointerDown={handleBendPinPointerDown}
             onTerminalPointerDown={handleTerminalPointerDown}
@@ -790,6 +827,7 @@ export function CircuitCanvas({
             netHighlighted={netHighlights.netWireIds.has(wire.id)}
             issueHighlighted={issueWireSet.has(wire.id)}
             readonly={readonly}
+            wireMode={activeTool.kind === "wire"}
             onSelect={(id, e) =>
               dispatch?.({
                 type: "SELECT",

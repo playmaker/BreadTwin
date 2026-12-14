@@ -28,6 +28,7 @@ export interface ComponentSvgProps {
   issueHighlighted: boolean;
   ghost?: boolean;
   readonly?: boolean;
+  wireMode?: boolean;
   onBodyPointerDown?: (comp: ComponentInstance, e: React.PointerEvent) => void;
   onPinPointerDown?: (
     comp: ComponentInstance,
@@ -115,14 +116,14 @@ function LedGraphic({ comp }: { comp: LedComponent }) {
   return (
     <g>
       <path
-        d={`M ${anode.x} ${anode.y} L ${anode.x} ${anode.y - 6} Q ${mx - 5} ${my - 14} ${mx - 3} ${my - 8}`}
+        d={`M ${anode.x} ${anode.y} L ${anode.x} ${anode.y - 4} Q ${mx - 4} ${my - 10} ${mx - 2.5} ${my - 6}`}
         fill="none"
         stroke="#94a3b8"
         strokeWidth={2.4}
         strokeLinecap="round"
       />
       <path
-        d={`M ${cathode.x} ${cathode.y} L ${mx + 3} ${my - 8}`}
+        d={`M ${cathode.x} ${cathode.y} L ${mx + 2.5} ${my - 6}`}
         fill="none"
         stroke="#94a3b8"
         strokeWidth={2.2}
@@ -131,10 +132,10 @@ function LedGraphic({ comp }: { comp: LedComponent }) {
       <circle cx={anode.x} cy={anode.y} r={3.2} fill="#cbd5e1" stroke="#475569" strokeWidth={1} />
       <circle cx={cathode.x} cy={cathode.y} r={3.2} fill="#cbd5e1" stroke="#475569" strokeWidth={1} />
 
-      <g transform={`translate(${mx}, ${my - 12}) rotate(${angle})`}>
-        <circle cx={0} cy={0} r={10.5} fill={palette.body} stroke={palette.rim} strokeWidth={1.6} />
-        <line x1={8.5} y1={-6} x2={8.5} y2={6} stroke={palette.rim} strokeWidth={2.4} />
-        <ellipse cx={-3.5} cy={-3.5} rx={3.6} ry={2.2} fill={palette.glow} opacity={0.85} />
+      <g transform={`translate(${mx}, ${my - 9}) rotate(${angle})`}>
+        <circle cx={0} cy={0} r={8.5} fill={palette.body} stroke={palette.rim} strokeWidth={1.6} />
+        <line x1={6.8} y1={-4.8} x2={6.8} y2={4.8} stroke={palette.rim} strokeWidth={2.2} />
+        <ellipse cx={-2.8} cy={-2.8} rx={3} ry={1.8} fill={palette.glow} opacity={0.85} />
       </g>
 
       <text
@@ -366,12 +367,12 @@ function PhotodiodeGraphic({ comp }: { comp: PhotodiodeComponent }) {
 
   return (
     <g>
-      <line x1={anode.x} y1={anode.y} x2={mx - 3} y2={my - 10} stroke="#94a3b8" strokeWidth={2.4} />
-      <line x1={cathode.x} y1={cathode.y} x2={mx + 3} y2={my - 10} stroke="#94a3b8" strokeWidth={2.2} />
+      <line x1={anode.x} y1={anode.y} x2={mx - 2.5} y2={my - 7} stroke="#94a3b8" strokeWidth={2.4} />
+      <line x1={cathode.x} y1={cathode.y} x2={mx + 2.5} y2={my - 7} stroke="#94a3b8" strokeWidth={2.2} />
       <circle cx={anode.x} cy={anode.y} r={3.2} fill="#cbd5e1" stroke="#334155" strokeWidth={1} />
       <circle cx={cathode.x} cy={cathode.y} r={3.2} fill="#cbd5e1" stroke="#334155" strokeWidth={1} />
-      <circle cx={mx} cy={my - 13} r={9.5} fill="#e0f2fe" stroke="#0284c7" strokeWidth={1.6} />
-      <rect x={mx - 4.5} y={my - 16} width={9} height={6} rx={1.5} fill="#1e293b" />
+      <circle cx={mx} cy={my - 9.5} r={8} fill="#e0f2fe" stroke="#0284c7" strokeWidth={1.6} />
+      <rect x={mx - 4} y={my - 12} width={8} height={5} rx={1.5} fill="#1e293b" />
       <text x={anode.x} y={anode.y + 13} textAnchor="middle" fontSize={8.5} fontWeight={800} fill="#dc2626">
         +长
       </text>
@@ -522,6 +523,7 @@ function ServoGraphic({
         return (
           <g
             key={t.key}
+            pointerEvents={readonly ? "none" : "auto"}
             style={{ cursor: readonly ? "default" : "crosshair" }}
             onPointerDown={
               readonly
@@ -623,6 +625,7 @@ function PowerSupplyGraphic({
       ).map((t) => (
         <g
           key={t.key}
+          pointerEvents={readonly ? "none" : "auto"}
           style={{ cursor: readonly ? "default" : "crosshair" }}
           onPointerDown={
             readonly
@@ -700,11 +703,13 @@ export function ComponentSvg({
   issueHighlighted,
   ghost = false,
   readonly = false,
+  wireMode = false,
   onBodyPointerDown,
   onPinPointerDown,
   onTerminalPointerDown,
 }: ComponentSvgProps) {
   const pins = getComponentPinsEntries(component);
+  const bodyInteractive = !ghost && !readonly && !wireMode;
 
   let minX = component.x - 16;
   let maxX = component.x + 16;
@@ -717,19 +722,19 @@ export function ComponentSvg({
     minY = component.y - 8;
     maxY = component.y + 90;
   } else if (pins.length > 0) {
-    minX = Math.min(...pins.map(([, p]) => p.x)) - 16;
-    maxX = Math.max(...pins.map(([, p]) => p.x)) + 16;
-    minY = Math.min(...pins.map(([, p]) => p.y)) - 28;
-    maxY = Math.max(...pins.map(([, p]) => p.y)) + 18;
+    minX = Math.min(...pins.map(([, p]) => p.x)) - 14;
+    maxX = Math.max(...pins.map(([, p]) => p.x)) + 14;
+    minY = Math.min(...pins.map(([, p]) => p.y)) - 22;
+    maxY = Math.max(...pins.map(([, p]) => p.y)) + 16;
   }
 
   return (
     <g
       opacity={ghost ? 0.36 : 1}
-      style={{ cursor: readonly ? "default" : "move" }}
-      pointerEvents={ghost ? "none" : "auto"}
+      style={{ cursor: bodyInteractive ? "move" : "default" }}
+      pointerEvents={bodyInteractive ? "auto" : "none"}
       onPointerDown={
-        readonly || ghost ? undefined : (e) => onBodyPointerDown?.(component, e)
+        bodyInteractive ? (e) => onBodyPointerDown?.(component, e) : undefined
       }
     >
       {(selected || issueHighlighted) && !ghost && (
@@ -739,6 +744,7 @@ export function ComponentSvg({
           width={maxX - minX}
           height={maxY - minY}
           rx={8}
+          pointerEvents="none"
           fill={
             issueHighlighted
               ? "rgba(239, 68, 68, 0.12)"
