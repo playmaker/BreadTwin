@@ -3,4 +3,7 @@ dist/
 .DS_Store
 *.local
 .pi/
+.breadtwin.pid
+.breadtwin.log
+
 
