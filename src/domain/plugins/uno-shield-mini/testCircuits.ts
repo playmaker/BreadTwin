@@ -1,5 +1,5 @@
-import { DFR0100_BOARD_ID } from "../boards/registry";
-import type { CircuitDocument } from "../types";
+import { DFR0100_BOARD_ID } from "./profile";
+import type { CircuitDocument } from "../../types";
 import {
   boardEp,
   DFR0100_COURSES,
@@ -15,13 +15,14 @@ import {
   makeServo,
   makeWire,
   termEp,
-} from "./dfr0100Courses";
+} from "./courses";
 
 export interface NamedTestCircuit {
   id: string;
   name: string;
   description: string;
   document: CircuitDocument;
+  expected: readonly { ruleId: string; severity: "error" | "warning" | "info" | "pass" }[];
 }
 
 function baseDoc(
@@ -40,9 +41,10 @@ function baseDoc(
 const week5Ref = DFR0100_COURSES.find((c) => c.id === "week-5-traffic-light")!
   .referenceCircuit;
 
-export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
+export const UNO_TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   {
     id: "TC01",
+    expected: [],
     name: "正确的 LED 电路",
     description: "数字 13 -> 220Ω -> LED 长脚；LED 短脚 -> GND",
     document: baseDoc(
@@ -58,6 +60,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC02",
+    expected: [{ ruleId: "L01", severity: "error" }],
     name: "LED 缺电阻",
     description: "数字 13 直接连 LED 长脚，短脚连 GND",
     document: baseDoc(
@@ -70,6 +73,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC03",
+    expected: [{ ruleId: "L04", severity: "error" }],
     name: "LED 接反",
     description: "数字 13 -> 220Ω -> LED 短脚；LED 长脚 -> GND",
     document: baseDoc(
@@ -85,6 +89,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC04",
+    expected: [{ ruleId: "G02", severity: "error" }],
     name: "同一排误插",
     description: "电阻两脚插在同一列、凹槽同侧的两个孔里",
     document: baseDoc(
@@ -100,6 +105,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC05",
+    expected: [{ ruleId: "G06", severity: "error" }],
     name: "缺地",
     description: "删掉 LED 短脚到 GND 的导线",
     document: baseDoc(
@@ -112,6 +118,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC06",
+    expected: [{ ruleId: "G04", severity: "error" }],
     name: "电源短路",
     description: "扩展板 5V 与 GND 接到同一半排造成短路",
     document: baseDoc(
@@ -124,6 +131,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC07",
+    expected: [{ ruleId: "L02", severity: "error" }],
     name: "LED 电阻过小",
     description: "串联 47Ω 电阻（小于 100Ω）",
     document: baseDoc(
@@ -139,6 +147,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC08",
+    expected: [{ ruleId: "L03", severity: "warning" }],
     name: "LED 电阻偏大",
     description: "串联 10kΩ 电阻（大于课程 220Ω）",
     document: baseDoc(
@@ -154,17 +163,19 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC09",
+    expected: [{ ruleId: "B02", severity: "warning" }],
     name: "交通灯按钮缺下拉",
     description: "第 5 周 5 个 LED 和按钮，但去掉按钮的 220Ω 下拉电阻",
     document: {
       ...week5Ref,
       selectedCourseId: null,
-      components: week5Ref.components.filter((c) => c.id !== "r-btn"),
-      wires: week5Ref.wires.filter((w) => w.id !== "w-bgnd"),
+      components: week5Ref.components.filter((c: { id: string }) => c.id !== "r-btn"),
+      wires: week5Ref.wires.filter((w: { id: string }) => w.id !== "w-bgnd"),
     },
   },
   {
     id: "TC10",
+    expected: [{ ruleId: "B01", severity: "error" }],
     name: "按钮方向错",
     description: "四脚按钮顺着凹槽方向插在同一侧半排里",
     document: baseDoc(
@@ -180,6 +191,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC11",
+    expected: [],
     name: "RGB 正确",
     description: "共阴 RGB 公共脚接 GND，R/G/B 各自串 220Ω 接 9/10/11",
     document: baseDoc(
@@ -199,6 +211,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC12",
+    expected: [{ ruleId: "R03", severity: "error" }],
     name: "RGB 公共脚接 5V",
     description: "共阴 RGB 公共脚误接扩展板 5V",
     document: baseDoc(
@@ -219,6 +232,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC13",
+    expected: [{ ruleId: "S01", severity: "error" }],
     name: "舵机接板载 5V",
     description: "舵机红线误接扩展板 5V（违反第 9 周课程规则）",
     document: baseDoc(
@@ -232,6 +246,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC14",
+    expected: [{ ruleId: "S03", severity: "error" }],
     name: "舵机接 GPIO",
     description: "舵机红线误接数字脚 8",
     document: baseDoc(
@@ -245,6 +260,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC15",
+    expected: [{ ruleId: "S02", severity: "error" }],
     name: "舵机接 VIN",
     description: "舵机红线误接 VIN",
     document: baseDoc(
@@ -258,6 +274,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC16",
+    expected: [{ ruleId: "S04", severity: "error" }],
     name: "舵机用 6xAA 电池盒",
     description: "舵机红线接外接电源类型 6xAA 电池盒（非稳压 5V）",
     document: baseDoc(
@@ -275,6 +292,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC17",
+    expected: [{ ruleId: "S05", severity: "error" }, { ruleId: "S06", severity: "error" }],
     name: "舵机外接稳压 5V 但未共地",
     description: "外接稳压 5V 负极未连接到 UNO GND",
     document: baseDoc(
@@ -291,6 +309,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC18",
+    expected: [{ ruleId: "S12", severity: "pass" }],
     name: "舵机正确接法",
     description: "独立稳压约 5V 供电并与 UNO 共地，信号接脚 9",
     document: baseDoc(
@@ -308,6 +327,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC19",
+    expected: [{ ruleId: "S12", severity: "pass" }],
     name: "可控舵机",
     description: "TC18 + 10kΩ 电位器两端接 UNO 5V/GND，中间脚接 A0",
     document: baseDoc(
@@ -329,6 +349,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC20",
+    expected: [{ ruleId: "T01", severity: "error" }],
     name: "LM35 接反",
     description: "字样面朝自己时左脚接 GND、右脚接 5V，中间脚接 A0",
     document: baseDoc(
@@ -347,6 +368,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC21",
+    expected: [{ ruleId: "P02", severity: "warning" }],
     name: "感光灯电阻拿错",
     description: "光敏分压误用 220Ω 电阻代替 10kΩ",
     document: baseDoc(
@@ -367,6 +389,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
   },
   {
     id: "TC22",
+    expected: [{ ruleId: "G01", severity: "info" }],
     name: "未连接点",
     description: "放置一只 LED，两脚都不插孔",
     document: baseDoc([makeLed("led1", null, null, "red", "未插 LED")], []),
@@ -374,7 +397,7 @@ export const TEST_CIRCUITS: readonly NamedTestCircuit[] = [
 ];
 
 export function getTestCircuit(id: string): NamedTestCircuit {
-  const found = TEST_CIRCUITS.find((t) => t.id === id);
+  const found = UNO_TEST_CIRCUITS.find((t) => t.id === id);
   if (!found) {
     throw new Error(`Unknown test circuit ${id}`);
   }

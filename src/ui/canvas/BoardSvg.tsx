@@ -1,5 +1,5 @@
 import type { ConnectivityGraph } from "../../domain/connectivity/analyze";
-import type { BoardNode, BoardProfile, NetId, NodeId } from "../../domain/types";
+import type { BoardNode, BoardProfile, NetId, NodeId, VisualPrimitive } from "../../domain/types";
 import { colorForNetIndex } from "./colors";
 
 export interface BoardSvgProps {
@@ -32,15 +32,63 @@ function bankFill(color: "black" | "red" | "blue" | "green"): string {
 }
 
 function pinShortSilkscreen(node: BoardNode): string {
-  if (node.capabilities?.pwm && node.capabilities.pinNumber) {
-    return `~${node.capabilities.pinNumber}`;
-  }
-  if (node.silkscreen === "D1") return "1 TX";
-  if (node.silkscreen === "D0") return "0 RX";
-  if (node.silkscreen.startsWith("D") && /^D\d+$/.test(node.silkscreen)) {
-    return node.silkscreen.slice(1);
-  }
+  const caps = node.capabilities;
+  if (caps?.signals?.includes("usb-serial") && caps.pinNumber) return `${caps.pinNumber} ${caps.pinNumber === "0" ? "RX" : "TX"}`;
+  if (caps?.signals?.includes("pwm") && caps.pinNumber) return `~${caps.pinNumber}`;
   return node.silkscreen;
+}
+
+function pinStroke(node: BoardNode): string {
+  const p = node.capabilities?.power;
+  if (p === "logic") return "#f87171";
+  if (p === "aux") return "#fbbf24";
+  if (p === "gnd") return "#94a3b8";
+  if (node.capabilities?.signals?.includes("analog")) return "#60a5fa";
+  return "#cbd5e1";
+}
+
+function pinLabelFill(node: BoardNode): string {
+  const caps = node.capabilities;
+  if (caps?.signals?.includes("usb-serial")) return "#fdba74";
+  if (caps?.signals?.includes("pwm")) return "#fde047";
+  if (caps?.power) return caps.power === "logic" ? "#fca5a5" : caps.power === "aux" ? "#fde68a" : "#e2e8f0";
+  if (caps?.signals?.includes("analog")) return "#93c5fd";
+  return "#f8fafc";
+}
+
+function Primitive({ p }: { p: VisualPrimitive }) {
+  switch (p.kind) {
+    case "rect":
+      return (
+        <g>
+          <rect x={p.rect.x} y={p.rect.y} width={p.rect.width} height={p.rect.height} rx={p.rx ?? 0} fill={p.fill} stroke={p.stroke} strokeWidth={p.strokeWidth} strokeDasharray={p.dashed ? p.dashPattern ?? "6 5" : undefined} pointerEvents="none" />
+          {p.label && (
+            <text x={p.rect.x + p.rect.width / 2} y={p.rect.y + p.rect.height / 2 + (p.labelDy ?? 0)} textAnchor="middle" fontSize={p.labelSize ?? 10} fontWeight={p.labelWeight ?? "bold"} fill={p.labelFill ?? "#ffffff"} pointerEvents="none">
+              {p.label}
+            </text>
+          )}
+        </g>
+      );
+    case "circle":
+      return <circle cx={p.cx} cy={p.cy} r={p.r} fill={p.fill} stroke={p.stroke} strokeWidth={p.strokeWidth} pointerEvents="none" />;
+    case "text":
+      return (
+        <text x={p.x} y={p.y} textAnchor={p.anchor ?? "start"} fontSize={p.size ?? 11} fontWeight={p.weight ?? "normal"} fill={p.color ?? "#e2e8f0"} pointerEvents="none" transform={p.rotate ? `rotate(${p.rotate} ${p.x} ${p.y})` : undefined}>
+          {p.text}
+        </text>
+      );
+    case "led-matrix":
+      return (
+        <g pointerEvents="none">
+          {Array.from({ length: 25 }, (_, i) => {
+            const col = i % 5;
+            const row = Math.floor(i / 5);
+            const lit = p.lit !== undefined && i === p.lit;
+            return <rect key={i} x={p.x + col * (p.size + p.gap)} y={p.y + row * (p.size + p.gap)} width={p.size} height={p.size} rx={1.5} fill={lit ? "#fde68a" : "#1e293b"} stroke="#0f172a" strokeWidth={0.8} />;
+          })}
+        </g>
+      );
+  }
 }
 
 export function BoardSvg({
@@ -115,125 +163,9 @@ export function BoardSvg({
 
   return (
     <g className="breadtwin-board">
-      {visual.unoPcb && (
-        <g>
-          <rect
-            x={visual.unoPcb.x + 4}
-            y={visual.unoPcb.y + 6}
-            width={visual.unoPcb.width}
-            height={visual.unoPcb.height}
-            rx={visual.unoPcb.rx ?? 12}
-            fill="rgba(15, 23, 42, 0.14)"
-          />
-          <rect
-            x={visual.unoPcb.x}
-            y={visual.unoPcb.y}
-            width={visual.unoPcb.width}
-            height={visual.unoPcb.height}
-            rx={visual.unoPcb.rx ?? 12}
-            fill="#0e5b6e"
-            stroke="#083d4b"
-            strokeWidth={2}
-          />
-          {[
-            { cx: visual.unoPcb.x + 20, cy: visual.unoPcb.y + 20 },
-            { cx: visual.unoPcb.x + visual.unoPcb.width - 20, cy: visual.unoPcb.y + 20 },
-            { cx: visual.unoPcb.x + 20, cy: visual.unoPcb.y + visual.unoPcb.height - 20 },
-            { cx: visual.unoPcb.x + visual.unoPcb.width - 20, cy: visual.unoPcb.y + visual.unoPcb.height - 20 },
-          ].map((m, i) => (
-            <circle
-              key={i}
-              cx={m.cx}
-              cy={m.cy}
-              r={6.5}
-              fill="#e2e8f0"
-              stroke="#ca8a04"
-              strokeWidth={2}
-            />
-          ))}
-        </g>
-      )}
-
-      {visual.usbPort && (
-        <g>
-          <rect
-            x={visual.usbPort.x}
-            y={visual.usbPort.y}
-            width={visual.usbPort.width}
-            height={visual.usbPort.height}
-            rx={visual.usbPort.rx ?? 4}
-            fill="#cbd5e1"
-            stroke="#64748b"
-            strokeWidth={1.8}
-          />
-          <rect
-            x={visual.usbPort.x + 4}
-            y={visual.usbPort.y + 10}
-            width={visual.usbPort.width - 14}
-            height={visual.usbPort.height - 20}
-            rx={2}
-            fill="#94a3b8"
-            opacity={0.5}
-          />
-          <text
-            x={visual.usbPort.x + visual.usbPort.width / 2 - 4}
-            y={visual.usbPort.y + visual.usbPort.height / 2 + 16}
-            textAnchor="middle"
-            fontSize={8.5}
-            fill="#334155"
-            fontWeight={700}
-          >
-            仅供电
-          </text>
-        </g>
-      )}
-
-      {visual.dcJack && (
-        <g>
-          <rect
-            x={visual.dcJack.x}
-            y={visual.dcJack.y}
-            width={visual.dcJack.width}
-            height={visual.dcJack.height}
-            rx={visual.dcJack.rx ?? 4}
-            fill="#1e293b"
-            stroke="#0f172a"
-            strokeWidth={1.8}
-          />
-          <circle
-            cx={visual.dcJack.x + 12}
-            cy={visual.dcJack.y + visual.dcJack.height / 2}
-            r={7}
-            fill="#475569"
-          />
-        </g>
-      )}
-
-      {visual.shieldPcb && (
-        <rect
-          x={visual.shieldPcb.x}
-          y={visual.shieldPcb.y}
-          width={visual.shieldPcb.width}
-          height={visual.shieldPcb.height}
-          rx={visual.shieldPcb.rx ?? 10}
-          fill="#1b3a4b"
-          stroke="#38bdf8"
-          strokeOpacity={0.32}
-          strokeWidth={1.5}
-        />
-      )}
-
-      <g opacity={0.85}>
-        <rect x={120} y={248} width={34} height={34} rx={5} fill="#cbd5e1" stroke="#475569" strokeWidth={1.2} />
-        <circle cx={137} cy={265} r={9} fill="#ef4444" stroke="#991b1b" strokeWidth={1.2} />
-        <text x={137} y={296} textAnchor="middle" fontSize={9.5} fill="#cbd5e1" fontWeight={600}>
-          RESET
-        </text>
-        <circle cx={137} cy={328} r={4} fill="#22c55e" />
-        <text x={137} y={342} textAnchor="middle" fontSize={8.5} fill="#94a3b8">
-          ON
-        </text>
-      </g>
+      {visual.primitives.map((p) => (
+        <Primitive key={p.id} p={p} />
+      ))}
 
       {visual.headerBanks.map((bank) => {
         const labelX = bank.rect.x + bank.rect.width / 2;
@@ -522,15 +454,7 @@ export function BoardSvg({
                     : "#0b1120"
               }
               stroke={
-                isHalfHighlight
-                  ? "#0284c7"
-                  : isHole
-                    ? "#94a3b8"
-                    : node.capabilities?.power5V
-                      ? "#f87171"
-                      : node.capabilities?.analog
-                        ? "#60a5fa"
-                        : "#cbd5e1"
+                isHalfHighlight ? "#0284c7" : isHole ? "#94a3b8" : pinStroke(node)
               }
               strokeWidth={1.1}
             />
@@ -550,13 +474,7 @@ export function BoardSvg({
                 textAnchor="middle"
                 fontSize={9.5}
                 fontWeight={700}
-                fill={
-                  node.capabilities?.pwm
-                    ? "#fde047"
-                    : node.capabilities?.usbSerial
-                      ? "#fdba74"
-                      : "#f8fafc"
-                }
+                fill={pinLabelFill(node)}
                 pointerEvents="none"
               >
                 {pinShortSilkscreen(node)}
@@ -569,13 +487,7 @@ export function BoardSvg({
                 textAnchor="middle"
                 fontSize={9.5}
                 fontWeight={700}
-                fill={
-                  node.capabilities?.power5V
-                    ? "#fca5a5"
-                    : node.capabilities?.analog
-                      ? "#93c5fd"
-                      : "#f8fafc"
-                }
+                fill={pinLabelFill(node)}
                 pointerEvents="none"
               >
                 {pinShortSilkscreen(node)}
@@ -583,15 +495,15 @@ export function BoardSvg({
             )}
             {!isHole && isRightPin && (
               <text
-                x={node.x + (node.capabilities?.power5V ? -16 : 16)}
+                x={node.x + (node.capabilities?.power !== "gnd" ? -16 : 16)}
                 y={node.y + 3.5}
-                textAnchor={node.capabilities?.power5V ? "end" : "start"}
+                textAnchor={node.capabilities?.power !== "gnd" ? "end" : "start"}
                 fontSize={8.5}
                 fontWeight={700}
-                fill={node.capabilities?.power5V ? "#fca5a5" : "#cbd5e1"}
+                fill={pinLabelFill(node)}
                 pointerEvents="none"
               >
-                {node.capabilities?.power5V ? "+" : "-"}
+                {node.capabilities?.power === "gnd" ? "-" : "+"}
               </text>
             )}
           </g>

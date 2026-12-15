@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DFR0100_UNO_SHIELD, getNodeById } from "../../domain/boards/registry";
+import { DFR0100_UNO_SHIELD } from "../../domain/plugins/uno-shield-mini/profile";
+import { getNodeById } from "../../domain/plugins/registry";
 import { nodeId } from "../../domain/types";
 import {
   createInitialEditorState,

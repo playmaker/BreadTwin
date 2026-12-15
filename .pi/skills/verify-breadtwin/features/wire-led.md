@@ -22,7 +22,7 @@ Preconditions:
 - Empty canvas (harness cleared `localStorage` and reloaded).
 - Wire tool is not already mid-wire (`Esc` cancels if the banner says 请点击目标孔位).
 
-- **Pick the LED.** Click the kit tile. `await page.click("loc=role:button[name='LED 发光二极管 可弯脚']", { label: "pick LED from kit" })`. The tile shows the active outline and the canvas banner reads 放置模式.
+- **Pick the LED.** Click the kit tile. `await page.click("loc=role:button[name*='LED 发光二极管']", { label: "pick LED from kit" })`. The tile shows the active outline and the canvas banner reads 放置模式.
 - **Place it.** Click the hole at board `(396,446)` (`bb:c9:b5`). `await page.mouse.click(spot.x, spot.y, { label: "place LED on breadboard" })`. The draft gains one `led` component with `anode.nodeId === "bb:c9:b5"` and `cathode.nodeId === "bb:c10:b5"`.
 - **Switch tool.** Click the toolbar. `await page.click("loc=role:button[name='接线']", { label: "switch to wire tool" })`. The banner reads 磁吸接线模式.
 - **Draw the wire.** Drag from `(396,424)` (`bb:c9:b4`, the row above the LED) to `(726,275)` (`shield:GND_1`) using the harness `drag` helper with 60 ms between pointer events. If the draft still has no wire, fall back to clicking the two holes in turn. The draft has one wire `bb:c9:b4 → shield:GND_1`; screenshot `1-placed-and-wired.png`.

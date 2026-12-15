@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DFR0100_BOARD_ID, DFR0100_UNO_SHIELD } from "../boards/registry";
+import { DFR0100_BOARD_ID, DFR0100_UNO_SHIELD } from "../plugins/uno-shield-mini/profile";
+import { getBoardCheckOptions } from "../plugins/registry";
 import {
   analyzeConnectivity,
   getNetForNode,
@@ -15,8 +16,8 @@ import {
   makeServo,
   makeWire,
   termEp,
-} from "../courses/dfr0100Courses";
-import { getTestCircuit, TEST_CIRCUITS } from "../courses/testCircuits";
+} from "../plugins/uno-shield-mini/courses";
+import { getTestCircuit, UNO_TEST_CIRCUITS as TEST_CIRCUITS } from "../plugins/uno-shield-mini/testCircuits";
 import { analyzeAndCheck, checkCircuit } from "../rules/checkCircuit";
 import {
   boardId,
@@ -27,10 +28,10 @@ import {
 } from "../types";
 
 function ruleIds(doc: CircuitDocument, course?: (typeof DFR0100_COURSES)[number]["ruleContext"]) {
-  const report = checkCircuit(DFR0100_UNO_SHIELD, doc, course);
+  const report = checkCircuit(DFR0100_UNO_SHIELD, doc, { course, ...getBoardCheckOptions(DFR0100_UNO_SHIELD.id) });
   return {
     report,
-    ids: report.issues.map((i) => i.ruleId),
+    ids: report.issues.map((i: { ruleId: string }) => i.ruleId),
   };
 }
 
@@ -41,7 +42,7 @@ describe("BreadTwin requirements TC01-TC22 automated verification", () => {
 
   it("TC01: valid LED circuit has zero errors/warnings and accurate nets", () => {
     const tc = getTestCircuit("TC01").document;
-    const { graph, report } = analyzeAndCheck(DFR0100_UNO_SHIELD, tc);
+    const { graph, report } = analyzeAndCheck(DFR0100_UNO_SHIELD, tc, getBoardCheckOptions(DFR0100_UNO_SHIELD.id));
     expect(report.counts.error).toBe(0);
     expect(report.counts.warning).toBe(0);
 
@@ -302,11 +303,10 @@ describe("Confirmed design agreements and extra rules", () => {
   it("passes every built-in Weeks 3-9 course reference circuit with zero errors and zero warnings", () => {
     expect(DFR0100_COURSES).toHaveLength(9);
     for (const course of DFR0100_COURSES) {
-      const report = checkCircuit(
-        DFR0100_UNO_SHIELD,
-        course.referenceCircuit,
-        course.ruleContext,
-      );
+      const report = checkCircuit(DFR0100_UNO_SHIELD, course.referenceCircuit, {
+        course: course.ruleContext,
+        ...getBoardCheckOptions(DFR0100_UNO_SHIELD.id),
+      });
       expect(
         { course: course.id, issues: report.issues },
       ).toEqual({
@@ -320,20 +320,24 @@ describe("Confirmed design agreements and extra rules", () => {
     const mockEsp32: BoardProfile = {
       id: boardId("mock-esp32-s3"),
       name: "ESP32-S3 测试板",
+      shortName: "ESP32-S3 测试板",
       description: "3.3V 逻辑电平板卡扩展验证",
       logicVoltage: 3.3,
+      controllerName: "ESP32-S3",
+      shieldName: "测试板",
+      powerNames: { logic: "3.3V", gnd: "GND" },
       viewport: { width: 800, height: 600 },
       nodes: [
         {
-          id: nodeId("esp:5V"),
+          id: nodeId("esp:3V3"),
           kind: "board-pin",
-          silkscreen: "5V",
-          displayName: "5V",
+          silkscreen: "3V3",
+          displayName: "3V3",
           x: 100,
           y: 100,
           maxConnections: 1,
-          railGroupId: "bus:5V",
-          capabilities: { power5V: true },
+          railGroupId: "bus:3V3",
+          capabilities: { power: "logic" },
         },
         {
           id: nodeId("esp:GND"),
@@ -344,7 +348,7 @@ describe("Confirmed design agreements and extra rules", () => {
           y: 100,
           maxConnections: 1,
           railGroupId: "bus:GND",
-          capabilities: { gnd: true },
+          capabilities: { power: "gnd" },
         },
         {
           id: nodeId("esp:GPIO4"),
@@ -355,33 +359,31 @@ describe("Confirmed design agreements and extra rules", () => {
           y: 100,
           maxConnections: 1,
           railGroupId: "pin:GPIO4",
-          capabilities: { digital: true, pwm: true, pinNumber: "4" },
+          capabilities: { signals: ["pwm", "gpio"], pinNumber: "4" },
         },
       ],
       visual: {
+        primitives: [],
         headerBanks: [],
         workbenchZone: { rect: { x: 500, y: 50, width: 250, height: 400 }, label: "工作台", hint: "" },
         silkscreenLabels: [],
       },
     };
 
-    const hazardousDoc: CircuitDocument = {
+    const shortDoc: CircuitDocument = {
       schemaVersion: 1,
       layoutId: mockEsp32.id,
       components: [],
-      wires: [
-        makeWire("w-bad-5v", boardEp("esp:5V"), boardEp("esp:GPIO4"), "red"),
-      ],
+      wires: [makeWire("w-short", boardEp("esp:3V3"), boardEp("esp:GND"), "red")],
     };
 
-    const graph = analyzeConnectivity(mockEsp32, hazardousDoc);
-    expect(graph.netByNode.get(nodeId("esp:5V"))).toBe(
-      graph.netByNode.get(nodeId("esp:GPIO4")),
-    );
+    const graph = analyzeConnectivity(mockEsp32, shortDoc);
+    expect(graph.netByNode.get(nodeId("esp:3V3"))).toBe(graph.netByNode.get(nodeId("esp:GND")));
 
-    const report = checkCircuit(mockEsp32, hazardousDoc);
-    const g07 = report.issues.find((i) => i.ruleId === "G07");
-    expect(g07?.severity).toBe("error");
-    expect(g07?.message).toContain("3.3V");
+    const report = checkCircuit(mockEsp32, shortDoc);
+    const g04 = report.issues.find((i: { ruleId: string }) => i.ruleId === "G04");
+    expect(g04?.severity).toBe("error");
+    expect(g04?.message).toContain("3V3");
+    expect(g04?.message).toContain("GND");
   });
 });

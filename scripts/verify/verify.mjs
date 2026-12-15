@@ -95,7 +95,7 @@ const drag = async (a, b) => {
   await page.mouse.move(p2.x, p2.y); await settle();
   await page.mouse.up(); await settle();
 };
-await page.click("loc=role:button[name='LED 发光二极管 可弯脚']", { label: "pick LED from kit" });
+await page.click("loc=role:button[name*='LED 发光二极管']", { label: "pick LED from kit" });
 const ledSpot = await toClient(396, 446);
 await page.mouse.click(ledSpot.x, ledSpot.y, { label: "place LED on breadboard" });
 await page.click("loc=role:button[name='接线']", { label: "switch to wire tool" });

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { COMPONENT_CATALOG_LIST } from "../../domain/components/catalog";
-import { DFR0100_COURSES, getCourseById } from "../../domain/courses/dfr0100Courses";
+import { getBoardPlugin, getCourseById, listCourses } from "../../domain/plugins/registry";
 import type { CircuitDocument, ComponentType, CourseId } from "../../domain/types";
 import type {
   ActiveTool,
@@ -183,7 +183,7 @@ export function LeftSidebar({
       ) : (
         <div className="bt-sidebar-scroll">
           <div className="bt-section">
-            <div className="bt-section-title">选择 DFR0100 课程实验</div>
+            <div className="bt-section-title">选择课程实验</div>
             <select
               className="bt-select"
               value={selectedCourseId ?? ""}
@@ -195,7 +195,7 @@ export function LeftSidebar({
               }
             >
               <option value="">自由设计（不限制课程脚号）</option>
-              {DFR0100_COURSES.map((c) => (
+              {listCourses().map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.weekLabel} · {c.title}
                 </option>

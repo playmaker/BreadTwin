@@ -247,26 +247,21 @@ export function suggestWireColor(
   if (endpoint.kind === "board-node") {
     const node = board.nodes.find((n) => n.id === endpoint.nodeId);
     if (node?.capabilities) {
-      if (node.capabilities.power5V || node.capabilities.power3V3 || node.capabilities.vin) {
-        return "red";
-      }
-      if (node.capabilities.gnd) return "black";
-      if (node.capabilities.analog) return "blue";
-      if (node.capabilities.digital) return "green";
+      const caps = node.capabilities;
+      if (caps.power === "logic" || caps.power === "aux") return "red";
+      if (caps.power === "gnd") return "black";
+      if (caps.signals?.includes("analog")) return "blue";
+      if (caps.signals?.includes("gpio") || caps.signals?.includes("pwm")) return "green";
     }
     const net = getNetForNode(graph, endpoint.nodeId);
     if (net) {
-      if (net.identities.some((i) => i.kind === "board-gnd" || i.kind === "ext-neg")) {
+      if (net.identities.some((i) => i.kind === "board-power" && i.role === "gnd" || i.kind === "ext-neg")) {
         return "black";
       }
-      if (
-        net.identities.some(
-          (i) => i.kind === "board-5v" || i.kind === "board-3v3" || i.kind === "ext-pos",
-        )
-      ) {
+      if (net.identities.some((i) => i.kind === "board-power" || i.kind === "ext-pos")) {
         return "red";
       }
-      if (net.identities.some((i) => i.kind === "gpio" && i.analog)) {
+      if (net.identities.some((i) => i.kind === "signal" && i.signals.includes("analog"))) {
         return "blue";
       }
     }

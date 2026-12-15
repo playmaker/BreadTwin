@@ -54,7 +54,7 @@ node scripts/verify/verify.mjs drive wire-led --port 5188 --run-id smoke
 Stable handles used by the recipes (keep these in the app or update the map):
 
 - Toolbar buttons by accessible name: `loc=role:button[name='接线']`, `name='选择'`, `name='打开工程'`.
-- Kit tiles by accessible name: `loc=role:button[name='LED 发光二极管 可弯脚']` (text = tile name + badge).
+- Kit tiles by accessible-name substring: `loc=role:button[name*='LED 发光二极管']` (the tile's accessible name also contains the thumbnail SVG's `+`/`-`/part text, so use `name*=` and the tile name only).
 - Sidebar tabs by text: `text=套件元件`, `text=课程对照`; course dropdown `select.bt-select`.
 - Canvas root `svg.breadtwin-svg-canvas`; check panel `.bt-summary-bar`, `.bt-issue-card`, `.bt-issue-card.is-focused`; split compare `.bt-canvas-split.is-split`.
 - File import input `input[type=file]` (set with `page.setInputFiles` using an absolute path under `examples/`).

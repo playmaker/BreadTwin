@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { DFR0100_UNO_SHIELD, getBoardProfile } from "./domain/boards/registry";
+import { DEFAULT_BOARD_ID, getBoardProfile } from "./domain/plugins/registry";
 import { analyzeConnectivity } from "./domain/connectivity/analyze";
-import { getCourseById } from "./domain/courses/dfr0100Courses";
 import { analyzeAndCheck } from "./domain/rules/checkCircuit";
+import { getBoardCheckOptions, getCourseById } from "./domain/plugins/registry";
 import { parseProjectJson } from "./domain/schema/projectSchema";
 import {
   createInitialEditorState,
@@ -39,7 +39,7 @@ export function App() {
   const mainSvgRef = useRef<SVGSVGElement | null>(null);
 
   const board = useMemo(
-    () => getBoardProfile(state.circuit.layoutId) ?? DFR0100_UNO_SHIELD,
+    () => getBoardProfile(state.circuit.layoutId) ?? getBoardProfile(DEFAULT_BOARD_ID)!,
     [state.circuit.layoutId],
   );
 
@@ -49,7 +49,11 @@ export function App() {
   );
 
   const { graph, report: liveReport } = useMemo(
-    () => analyzeAndCheck(board, state.circuit, activeCourse?.ruleContext),
+    () =>
+      analyzeAndCheck(board, state.circuit, {
+        course: activeCourse?.ruleContext,
+        ...getBoardCheckOptions(board.id),
+      }),
     [activeCourse?.ruleContext, board, state.circuit],
   );
 
@@ -67,7 +71,7 @@ export function App() {
   const referenceGraph = useMemo(() => {
     if (!referenceCircuit || state.compareMode !== "side-by-side") return null;
     const refBoard =
-      getBoardProfile(referenceCircuit.layoutId) ?? DFR0100_UNO_SHIELD;
+      getBoardProfile(referenceCircuit.layoutId) ?? getBoardProfile(DEFAULT_BOARD_ID)!;
     return analyzeConnectivity(refBoard, referenceCircuit);
   }, [referenceCircuit, state.compareMode]);
 
@@ -90,7 +94,7 @@ export function App() {
   const focusedIssue = useMemo(() => {
     if (!state.focusedIssueId) return null;
     return (
-      displayReport.issues.find((i) => i.id === state.focusedIssueId) ?? null
+      displayReport.issues.find((i: { id: string }) => i.id === state.focusedIssueId) ?? null
     );
   }, [displayReport.issues, state.focusedIssueId]);
 
@@ -349,7 +353,7 @@ export function App() {
                   <CircuitCanvas
                     board={
                       getBoardProfile(referenceCircuit.layoutId) ??
-                      DFR0100_UNO_SHIELD
+                      getBoardProfile(DEFAULT_BOARD_ID)!
                     }
                     circuit={referenceCircuit}
                     graph={referenceGraph}

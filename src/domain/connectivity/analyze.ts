@@ -7,25 +7,28 @@ import {
   type ComponentInstance,
   type Endpoint,
   type ExternalSupplyType,
+  type PinCapabilities,
+  type SignalKind,
   type NetId,
   type NodeId,
   type WireId,
 } from "../types";
 
+export type BoardPowerIdentity =
+  | { kind: "board-power"; role: "logic"; name: string; voltage: 5 | 3.3 }
+  | { kind: "board-power"; role: "aux"; name: string; voltage: 5 | 3.3 }
+  | { kind: "board-power"; role: "gnd"; name: string };
+
+export type SignalIdentity = {
+  kind: "signal";
+  silkscreen: string;
+  pinNumber?: string;
+  signals: readonly SignalKind[];
+};
+
 export type PowerIdentity =
-  | { kind: "board-5v" }
-  | { kind: "board-3v3" }
-  | { kind: "board-vin" }
-  | { kind: "board-gnd" }
-  | {
-      kind: "gpio";
-      silkscreen: string;
-      pinNumber?: string;
-      digital: boolean;
-      analog: boolean;
-      pwm: boolean;
-      usbSerial: boolean;
-    }
+  | BoardPowerIdentity
+  | SignalIdentity
   | {
       kind: "ext-pos";
       componentId: ComponentId;
@@ -233,13 +236,10 @@ function buildDsu(
 
 function identityKey(id: PowerIdentity): string {
   switch (id.kind) {
-    case "board-5v":
-    case "board-3v3":
-    case "board-vin":
-    case "board-gnd":
-      return id.kind;
-    case "gpio":
-      return `gpio:${id.silkscreen}`;
+    case "board-power":
+      return `board-power:${id.role}`;
+    case "signal":
+      return `signal:${id.silkscreen}`;
     case "ext-pos":
       return `ext-pos:${id.componentId}`;
     case "ext-neg":
@@ -247,23 +247,32 @@ function identityKey(id: PowerIdentity): string {
   }
 }
 
-function extractNodeIdentities(node: BoardNode): PowerIdentity[] {
+function extractNodeIdentities(
+  node: BoardNode,
+  board: BoardProfile,
+): PowerIdentity[] {
   const caps = node.capabilities;
   if (!caps) return [];
   const result: PowerIdentity[] = [];
-  if (caps.power5V) result.push({ kind: "board-5v" });
-  if (caps.power3V3) result.push({ kind: "board-3v3" });
-  if (caps.vin) result.push({ kind: "board-vin" });
-  if (caps.gnd) result.push({ kind: "board-gnd" });
-  if (caps.digital || caps.analog) {
+  if (caps.power) {
+    const name = node.silkscreen;
+    if (caps.power === "gnd") {
+      result.push({ kind: "board-power", role: "gnd", name });
+    } else {
+      result.push({
+        kind: "board-power",
+        role: caps.power,
+        name,
+        voltage: caps.power === "logic" ? board.logicVoltage : board.auxVoltage ?? 5,
+      });
+    }
+  }
+  if (caps.signals && caps.signals.length > 0) {
     result.push({
-      kind: "gpio",
+      kind: "signal",
       silkscreen: node.silkscreen,
       ...(caps.pinNumber !== undefined ? { pinNumber: caps.pinNumber } : {}),
-      digital: Boolean(caps.digital),
-      analog: Boolean(caps.analog),
-      pwm: Boolean(caps.pwm),
-      usbSerial: Boolean(caps.usbSerial),
+      signals: caps.signals,
     });
   }
   return result;
@@ -330,7 +339,7 @@ export function analyzeConnectivity(
     netByNode.set(node.id, nId);
     const info = ensureNet(nId);
     info.nodeIds.push(node.id);
-    for (const ident of extractNodeIdentities(node)) {
+    for (const ident of extractNodeIdentities(node, board)) {
       addIdentity(nId, ident);
     }
   }

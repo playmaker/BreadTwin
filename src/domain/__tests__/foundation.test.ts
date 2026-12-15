@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   buildBreadboardNodes,
-  DFR0100_BOARD_ID,
-  DFR0100_UNO_SHIELD,
   findNodesBySilkscreen,
   getBoardProfile,
   getNodeById,
   listBoardProfiles,
-} from "../boards/registry";
+} from "../plugins/registry";
+import { DFR0100_BOARD_ID, DFR0100_UNO_SHIELD } from "../plugins/uno-shield-mini/profile";
 import {
   COMPONENT_CATALOG,
   createComponentInstance,
@@ -45,7 +44,7 @@ describe("DFR0100 UNO R3 + Shield board profile", () => {
     expect(bbHoles).toHaveLength(170);
     expect(boardPins).toHaveLength(39);
 
-    const ids = new Set(DFR0100_UNO_SHIELD.nodes.map((n) => n.id));
+    const ids = new Set(DFR0100_UNO_SHIELD.nodes.map((n: { id: string }) => n.id));
     expect(ids.size).toBe(DFR0100_UNO_SHIELD.nodes.length);
 
     const fiveVPins = findNodesBySilkscreen(DFR0100_UNO_SHIELD, "5V");
@@ -57,13 +56,13 @@ describe("DFR0100 UNO R3 + Shield board profile", () => {
     expect(gndPins.every((p) => p.railGroupId === "bus:GND")).toBe(true);
 
     const d9 = getNodeById(DFR0100_UNO_SHIELD, nodeId("uno:D9"));
-    expect(d9?.capabilities?.pwm).toBe(true);
+    expect(d9?.capabilities?.signals).toContain("pwm");
     expect(d9?.displayName).toBe("扩展板 数字 9 (~PWM)");
 
     const d0 = getNodeById(DFR0100_UNO_SHIELD, nodeId("uno:D0"));
     const d1 = getNodeById(DFR0100_UNO_SHIELD, nodeId("uno:D1"));
-    expect(d0?.capabilities?.usbSerial).toBe(true);
-    expect(d1?.capabilities?.usbSerial).toBe(true);
+    expect(d0?.capabilities?.signals).toContain("usb-serial");
+    expect(d1?.capabilities?.signals).toContain("usb-serial");
 
     const c8t3 = getNodeById(DFR0100_UNO_SHIELD, nodeId("bb:c8:t3"));
     const c8b1 = getNodeById(DFR0100_UNO_SHIELD, nodeId("bb:c8:b1"));

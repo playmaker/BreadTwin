@@ -5,8 +5,10 @@ import {
   type BoardNode,
   type BoardProfile,
   type PinCapabilities,
-} from "../types";
-import { buildBreadboardNodes } from "./breadboardBuilder";
+  type SignalKind,
+  type VisualPrimitive,
+} from "../../types";
+import { buildBreadboardNodes } from "../breadboardBuilder";
 
 export const DFR0100_BOARD_ID: BoardId = boardId("dfr0100-uno-shield");
 
@@ -34,149 +36,49 @@ function makeBoardPin(spec: PinSpec): BoardNode {
   };
 }
 
-// Top header row (y = 110): real UNO R3 left-to-right pin order with gap between D8 and D7
+const PWM_PINS = new Set([3, 5, 6, 9, 10, 11]);
+const SERIAL_PINS = new Set([0, 1]);
+
+function digitalPin(n: number, x: number, y: number): PinSpec {
+  const signals: SignalKind[] = PWM_PINS.has(n) ? ["pwm", "gpio"] : ["gpio"];
+  return {
+    id: `uno:D${n}`,
+    silkscreen: `D${n}`,
+    displayName: PWM_PINS.has(n) ? `扩展板 数字 ${n} (~PWM)` : `扩展板 数字 ${n}`,
+    x,
+    y,
+    capabilities: { signals, pinNumber: String(n) },
+  };
+}
+
 const TOP_HEADER_Y = 110;
 const TOP_LEFT_START_X = 170;
 const TOP_RIGHT_START_X = 420;
-const TOP_PITCH = 30;
+const PITCH = 30;
 
 const topLeftPins: PinSpec[] = [
-  {
-    id: "uno:AREF",
-    silkscreen: "AREF",
-    displayName: "扩展板 模拟参考 AREF",
-    x: TOP_LEFT_START_X + 0 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-  },
+  { id: "uno:AREF", silkscreen: "AREF", displayName: "扩展板 模拟参考 AREF", x: TOP_LEFT_START_X, y: TOP_HEADER_Y },
   {
     id: "uno:GND_TOP",
     silkscreen: "GND",
     displayName: "扩展板 GND (顶部排母)",
-    x: TOP_LEFT_START_X + 1 * TOP_PITCH,
+    x: TOP_LEFT_START_X + PITCH,
     y: TOP_HEADER_Y,
     railGroupId: "bus:GND",
-    capabilities: { gnd: true },
+    capabilities: { power: "gnd" },
   },
-  {
-    id: "uno:D13",
-    silkscreen: "D13",
-    displayName: "扩展板 数字 13",
-    x: TOP_LEFT_START_X + 2 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pinNumber: "13" },
-  },
-  {
-    id: "uno:D12",
-    silkscreen: "D12",
-    displayName: "扩展板 数字 12",
-    x: TOP_LEFT_START_X + 3 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pinNumber: "12" },
-  },
-  {
-    id: "uno:D11",
-    silkscreen: "D11",
-    displayName: "扩展板 数字 11 (~PWM)",
-    x: TOP_LEFT_START_X + 4 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pwm: true, pinNumber: "11" },
-  },
-  {
-    id: "uno:D10",
-    silkscreen: "D10",
-    displayName: "扩展板 数字 10 (~PWM)",
-    x: TOP_LEFT_START_X + 5 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pwm: true, pinNumber: "10" },
-  },
-  {
-    id: "uno:D9",
-    silkscreen: "D9",
-    displayName: "扩展板 数字 9 (~PWM)",
-    x: TOP_LEFT_START_X + 6 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pwm: true, pinNumber: "9" },
-  },
-  {
-    id: "uno:D8",
-    silkscreen: "D8",
-    displayName: "扩展板 数字 8",
-    x: TOP_LEFT_START_X + 7 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pinNumber: "8" },
-  },
+  ...[13, 12, 11, 10, 9, 8].map((n, i) => digitalPin(n, TOP_LEFT_START_X + (i + 2) * PITCH, TOP_HEADER_Y)),
 ];
 
-const topRightPins: PinSpec[] = [
-  {
-    id: "uno:D7",
-    silkscreen: "D7",
-    displayName: "扩展板 数字 7",
-    x: TOP_RIGHT_START_X + 0 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pinNumber: "7" },
-  },
-  {
-    id: "uno:D6",
-    silkscreen: "D6",
-    displayName: "扩展板 数字 6 (~PWM)",
-    x: TOP_RIGHT_START_X + 1 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pwm: true, pinNumber: "6" },
-  },
-  {
-    id: "uno:D5",
-    silkscreen: "D5",
-    displayName: "扩展板 数字 5 (~PWM)",
-    x: TOP_RIGHT_START_X + 2 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pwm: true, pinNumber: "5" },
-  },
-  {
-    id: "uno:D4",
-    silkscreen: "D4",
-    displayName: "扩展板 数字 4",
-    x: TOP_RIGHT_START_X + 3 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pinNumber: "4" },
-  },
-  {
-    id: "uno:D3",
-    silkscreen: "D3",
-    displayName: "扩展板 数字 3 (~PWM)",
-    x: TOP_RIGHT_START_X + 4 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pwm: true, pinNumber: "3" },
-  },
-  {
-    id: "uno:D2",
-    silkscreen: "D2",
-    displayName: "扩展板 数字 2",
-    x: TOP_RIGHT_START_X + 5 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, pinNumber: "2" },
-  },
-  {
-    id: "uno:D1",
-    silkscreen: "D1",
-    displayName: "扩展板 数字 1 (TX 串口)",
-    x: TOP_RIGHT_START_X + 6 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, usbSerial: true, pinNumber: "1" },
-  },
-  {
-    id: "uno:D0",
-    silkscreen: "D0",
-    displayName: "扩展板 数字 0 (RX 串口)",
-    x: TOP_RIGHT_START_X + 7 * TOP_PITCH,
-    y: TOP_HEADER_Y,
-    capabilities: { digital: true, usbSerial: true, pinNumber: "0" },
-  },
-];
+const topRightPins: PinSpec[] = [7, 6, 5, 4, 3, 2, 1, 0].map((n, i) => {
+  const pin = digitalPin(n, TOP_RIGHT_START_X + i * PITCH, TOP_HEADER_Y);
+  return SERIAL_PINS.has(n)
+    ? { ...pin, displayName: `扩展板 数字 ${n} (${n === 0 ? "RX" : "TX"} 串口)`, capabilities: { signals: ["usb-serial"], pinNumber: String(n) } }
+    : pin;
+});
 
 const SHIELD_RAIL_Y_START = 275;
 const SHIELD_RAIL_PITCH = 25;
-
 const right5VPins: PinSpec[] = Array.from({ length: 5 }, (_, idx) => ({
   id: `shield:5V_${idx + 1}`,
   silkscreen: "5V",
@@ -184,9 +86,8 @@ const right5VPins: PinSpec[] = Array.from({ length: 5 }, (_, idx) => ({
   x: 700,
   y: SHIELD_RAIL_Y_START + idx * SHIELD_RAIL_PITCH,
   railGroupId: "bus:5V",
-  capabilities: { power5V: true },
+  capabilities: { power: "logic" },
 }));
-
 const rightGndPins: PinSpec[] = Array.from({ length: 5 }, (_, idx) => ({
   id: `shield:GND_${idx + 1}`,
   silkscreen: "GND",
@@ -194,7 +95,7 @@ const rightGndPins: PinSpec[] = Array.from({ length: 5 }, (_, idx) => ({
   x: 726,
   y: SHIELD_RAIL_Y_START + idx * SHIELD_RAIL_PITCH,
   railGroupId: "bus:GND",
-  capabilities: { gnd: true },
+  capabilities: { power: "gnd" },
 }));
 
 const BOTTOM_HEADER_Y = 550;
@@ -203,20 +104,8 @@ const BOTTOM_ANALOG_START_X = 440;
 const BOTTOM_PITCH = 32;
 
 const bottomPowerPins: PinSpec[] = [
-  {
-    id: "uno:IOREF",
-    silkscreen: "IOREF",
-    displayName: "扩展板 IOREF",
-    x: BOTTOM_POWER_START_X + 0 * BOTTOM_PITCH,
-    y: BOTTOM_HEADER_Y,
-  },
-  {
-    id: "uno:RESET",
-    silkscreen: "RESET",
-    displayName: "扩展板 复位 RESET",
-    x: BOTTOM_POWER_START_X + 1 * BOTTOM_PITCH,
-    y: BOTTOM_HEADER_Y,
-  },
+  { id: "uno:IOREF", silkscreen: "IOREF", displayName: "扩展板 IOREF", x: BOTTOM_POWER_START_X, y: BOTTOM_HEADER_Y },
+  { id: "uno:RESET", silkscreen: "RESET", displayName: "扩展板 复位 RESET", x: BOTTOM_POWER_START_X + BOTTOM_PITCH, y: BOTTOM_HEADER_Y },
   {
     id: "uno:3V3",
     silkscreen: "3.3V",
@@ -224,7 +113,7 @@ const bottomPowerPins: PinSpec[] = [
     x: BOTTOM_POWER_START_X + 2 * BOTTOM_PITCH,
     y: BOTTOM_HEADER_Y,
     railGroupId: "bus:3V3",
-    capabilities: { power3V3: true },
+    capabilities: { power: "aux" },
   },
   {
     id: "uno:5V",
@@ -233,7 +122,7 @@ const bottomPowerPins: PinSpec[] = [
     x: BOTTOM_POWER_START_X + 3 * BOTTOM_PITCH,
     y: BOTTOM_HEADER_Y,
     railGroupId: "bus:5V",
-    capabilities: { power5V: true },
+    capabilities: { power: "logic" },
   },
   {
     id: "uno:GND_PWR1",
@@ -242,7 +131,7 @@ const bottomPowerPins: PinSpec[] = [
     x: BOTTOM_POWER_START_X + 4 * BOTTOM_PITCH,
     y: BOTTOM_HEADER_Y,
     railGroupId: "bus:GND",
-    capabilities: { gnd: true },
+    capabilities: { power: "gnd" },
   },
   {
     id: "uno:GND_PWR2",
@@ -251,7 +140,7 @@ const bottomPowerPins: PinSpec[] = [
     x: BOTTOM_POWER_START_X + 5 * BOTTOM_PITCH,
     y: BOTTOM_HEADER_Y,
     railGroupId: "bus:GND",
-    capabilities: { gnd: true },
+    capabilities: { power: "gnd" },
   },
   {
     id: "uno:VIN",
@@ -260,7 +149,7 @@ const bottomPowerPins: PinSpec[] = [
     x: BOTTOM_POWER_START_X + 6 * BOTTOM_PITCH,
     y: BOTTOM_HEADER_Y,
     railGroupId: "bus:VIN",
-    capabilities: { vin: true },
+    capabilities: { power: "aux" },
   },
 ];
 
@@ -270,7 +159,7 @@ const bottomAnalogPins: PinSpec[] = Array.from({ length: 6 }, (_, idx) => ({
   displayName: `扩展板 模拟 A${idx}`,
   x: BOTTOM_ANALOG_START_X + idx * BOTTOM_PITCH,
   y: BOTTOM_HEADER_Y,
-  capabilities: { analog: true, digital: true, pinNumber: `A${idx}` },
+  capabilities: { signals: ["analog", "gpio"], pinNumber: `A${idx}` },
 }));
 
 const miniBreadboardNodes = buildBreadboardNodes({
@@ -295,27 +184,39 @@ const allNodes: readonly BoardNode[] = [
   ...miniBreadboardNodes,
 ];
 
+const primitives: readonly VisualPrimitive[] = [
+  { kind: "rect", id: "uno-pcb-shadow", rect: { x: 74, y: 76, width: 700, height: 520 }, rx: 14, fill: "rgba(15, 23, 42, 0.14)" },
+  { kind: "rect", id: "uno-pcb", rect: { x: 70, y: 70, width: 700, height: 520 }, rx: 14, fill: "#0e5b6e", stroke: "#083d4b", strokeWidth: 2 },
+  { kind: "circle", id: "hole-tl", cx: 90, cy: 90, r: 6.5, fill: "#e2e8f0", stroke: "#ca8a04", strokeWidth: 2 },
+  { kind: "circle", id: "hole-tr", cx: 750, cy: 90, r: 6.5, fill: "#e2e8f0", stroke: "#ca8a04", strokeWidth: 2 },
+  { kind: "circle", id: "hole-bl", cx: 90, cy: 570, r: 6.5, fill: "#e2e8f0", stroke: "#ca8a04", strokeWidth: 2 },
+  { kind: "circle", id: "hole-br", cx: 750, cy: 570, r: 6.5, fill: "#e2e8f0", stroke: "#ca8a04", strokeWidth: 2 },
+  { kind: "rect", id: "usb", rect: { x: 34, y: 148, width: 56, height: 78 }, rx: 4, fill: "#cbd5e1", stroke: "#64748b", strokeWidth: 1.8, label: "USB 仅供电", labelFill: "#334155", labelSize: 8.5, labelDy: 16 },
+  { kind: "rect", id: "usb-inner", rect: { x: 38, y: 158, width: 42, height: 58 }, rx: 2, fill: "#94a3b8" },
+  { kind: "rect", id: "dc-jack", rect: { x: 40, y: 468, width: 56, height: 66 }, rx: 4, fill: "#1e293b", stroke: "#0f172a", strokeWidth: 1.8 },
+  { kind: "circle", id: "dc-pin", cx: 52, cy: 501, r: 7, fill: "#475569" },
+  { kind: "rect", id: "shield-pcb", rect: { x: 100, y: 84, width: 656, height: 492 }, rx: 10, fill: "#1b3a4b", stroke: "#38bdf8", strokeWidth: 1.5 },
+  { kind: "rect", id: "reset-btn", rect: { x: 120, y: 248, width: 34, height: 34 }, rx: 5, fill: "#cbd5e1", stroke: "#475569", strokeWidth: 1.2, label: "RESET", labelFill: "#cbd5e1", labelSize: 9.5, labelDy: 44 },
+  { kind: "circle", id: "reset-cap", cx: 137, cy: 265, r: 9, fill: "#ef4444", stroke: "#991b1b", strokeWidth: 1.2 },
+  { kind: "circle", id: "on-led", cx: 137, cy: 328, r: 4, fill: "#22c55e" },
+  { kind: "text", id: "on-label", text: "ON", x: 137, y: 342, size: 8.5, anchor: "middle", color: "#94a3b8" },
+];
+
 export const DFR0100_UNO_SHIELD: BoardProfile = {
   id: DFR0100_BOARD_ID,
   name: "DFR0100 UNO R3 + 扩展板 + 170 孔迷你面包板",
+  shortName: "UNO R3 · 170孔扩展板",
   description:
     "Arduino UNO R3 搭配 DFRobot Prototype Shield 与居中 170 孔迷你面包板（17 列 × 上下各 5 行，无侧边电源轨）。",
   logicVoltage: 5,
-  viewport: {
-    width: 1120,
-    height: 680,
-  },
-  miniBreadboard: {
-    cols: 17,
-    rowsPerHalf: 5,
-    hasPowerRails: false,
-  },
+  auxVoltage: 5,
+  controllerName: "UNO",
+  shieldName: "原型扩展板",
+  powerNames: { logic: "5V", aux: "3.3V 或 VIN", gnd: "GND" },
+  viewport: { width: 1120, height: 680 },
   nodes: allNodes,
   visual: {
-    unoPcb: { x: 70, y: 70, width: 700, height: 520, rx: 14 },
-    usbPort: { x: 34, y: 148, width: 56, height: 78, rx: 4 },
-    dcJack: { x: 40, y: 468, width: 56, height: 66, rx: 4 },
-    shieldPcb: { x: 100, y: 84, width: 656, height: 492, rx: 10 },
+    primitives,
     headerBanks: [
       {
         id: "bank-top-high",
@@ -378,44 +279,11 @@ export const DFR0100_UNO_SHIELD: BoardProfile = {
       hint: "放置舵机、外部 5V 电源等外设",
     },
     silkscreenLabels: [
-      {
-        text: "DFR0100 UNO R3 + PROTOTYPE SHIELD",
-        x: 118,
-        y: 162,
-        size: 11,
-        anchor: "start",
-        weight: "bold",
-      },
-      {
-        text: "USB",
-        x: 62,
-        y: 191,
-        size: 11,
-        anchor: "middle",
-        weight: "bold",
-      },
-      {
-        text: "DC",
-        x: 68,
-        y: 505,
-        size: 11,
-        anchor: "middle",
-        weight: "bold",
-      },
-      {
-        text: "170 孔迷你面包板（无侧边电源轨）",
-        x: 396,
-        y: 492,
-        size: 11,
-        anchor: "middle",
-      },
-      {
-        text: "扩展电源排",
-        x: 713,
-        y: 410,
-        size: 10,
-        anchor: "middle",
-      },
+      { text: "DFR0100 UNO R3 + PROTOTYPE SHIELD", x: 118, y: 162, size: 11, anchor: "start", weight: "bold" },
+      { text: "USB", x: 62, y: 191, size: 11, anchor: "middle", weight: "bold" },
+      { text: "DC", x: 68, y: 505, size: 11, anchor: "middle", weight: "bold" },
+      { text: "170 孔迷你面包板（无侧边电源轨）", x: 396, y: 492, size: 11, anchor: "middle" },
+      { text: "扩展电源排", x: 713, y: 410, size: 10, anchor: "middle" },
     ],
   },
 };

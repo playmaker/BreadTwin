@@ -1,12 +1,7 @@
-import {
-  DFR0100_BOARD_ID,
-  DFR0100_UNO_SHIELD,
-  getBoardProfile,
-} from "../domain/boards/registry";
+import { DEFAULT_BOARD_ID, getBoardCheckOptions, getBoardProfile, getCourseById } from "../domain/plugins/registry";
 import { createComponentInstance } from "../domain/components/catalog";
 import { analyzeConnectivity } from "../domain/connectivity/analyze";
 import { checkCircuit } from "../domain/rules/checkCircuit";
-import { getCourseById } from "../domain/courses/dfr0100Courses";
 import {
   componentId,
   wireId,
@@ -90,7 +85,7 @@ export interface EditorState {
 export function createEmptyCircuit(): CircuitDocument {
   return {
     schemaVersion: 1,
-    layoutId: DFR0100_BOARD_ID,
+    layoutId: DEFAULT_BOARD_ID,
     selectedCourseId: null,
     components: [],
     wires: [],
@@ -388,7 +383,7 @@ export function editorReducer(
   state: EditorState,
   action: EditorAction,
 ): EditorState {
-  const board = getBoardProfile(state.circuit.layoutId) ?? DFR0100_UNO_SHIELD;
+  const board = getBoardProfile(state.circuit.layoutId) ?? getBoardProfile(DEFAULT_BOARD_ID)!;
 
   switch (action.type) {
     case "SET_TOOL":
@@ -856,7 +851,10 @@ export function editorReducer(
 
     case "RUN_MANUAL_CHECK": {
       const course = getCourseById(state.circuit.selectedCourseId);
-      const report = checkCircuit(board, state.circuit, course?.ruleContext);
+      const report = checkCircuit(board, state.circuit, {
+        course: course?.ruleContext,
+        ...getBoardCheckOptions(state.circuit.layoutId),
+      });
       return { ...state, manualReport: report };
     }
 

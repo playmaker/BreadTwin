@@ -1,4 +1,4 @@
-import { getBoardProfile, getNodeById } from "../boards/registry";
+import { DEFAULT_BOARD_ID, getBoardProfile, getNodeById } from "../plugins/registry";
 import {
   boardId,
   COMPONENT_TYPES,

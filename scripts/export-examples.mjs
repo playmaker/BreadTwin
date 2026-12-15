@@ -14,15 +14,15 @@ const server = await createServer({
 });
 
 try {
-  const { TEST_CIRCUITS } = await server.ssrLoadModule(
-    "/src/domain/courses/testCircuits.ts",
+  const { listTestCircuits } = await server.ssrLoadModule(
+    "/src/domain/plugins/registry.ts",
   );
   const { serializeProject, parseProjectJson } = await server.ssrLoadModule(
     "/src/domain/schema/projectSchema.ts",
   );
 
   let count = 0;
-  for (const tc of TEST_CIRCUITS) {
+  for (const tc of listTestCircuits()) {
     const json = serializeProject(tc.document);
     const verify = parseProjectJson(json);
     if (!verify.ok) {

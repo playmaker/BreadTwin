@@ -33,15 +33,12 @@ export interface Rect {
   rx?: number;
 }
 
+export type PowerRole = "logic" | "aux" | "gnd";
+export type SignalKind = "gpio" | "analog" | "pwm" | "usb-serial" | "shared-display" | "shared-button" | "reserved" | "nfc";
+
 export interface PinCapabilities {
-  power5V?: boolean;
-  power3V3?: boolean;
-  vin?: boolean;
-  gnd?: boolean;
-  digital?: boolean;
-  analog?: boolean;
-  pwm?: boolean;
-  usbSerial?: boolean;
+  power?: PowerRole;
+  signals?: readonly SignalKind[];
   pinNumber?: string;
 }
 
@@ -49,6 +46,7 @@ export interface BreadboardPosition {
   col: number;
   half: "top" | "bottom";
   row: number;
+  rowLabel?: string;
 }
 
 export interface BoardNode {
@@ -63,6 +61,12 @@ export interface BoardNode {
   capabilities?: PinCapabilities;
   breadboardPos?: BreadboardPosition;
 }
+
+export type VisualPrimitive =
+  | { kind: "rect"; id: string; rect: Rect; fill: string; stroke?: string; strokeWidth?: number; rx?: number; shadow?: boolean; dashed?: boolean; dashPattern?: string; label?: string; labelFill?: string; labelSize?: number; labelWeight?: "normal" | "bold"; labelDy?: number }
+  | { kind: "circle"; id: string; cx: number; cy: number; r: number; fill: string; stroke?: string; strokeWidth?: number }
+  | { kind: "led-matrix"; id: string; x: number; y: number; size: number; gap: number; fill: string; lit?: number }
+  | { kind: "text"; id: string; text: string; x: number; y: number; size?: number; anchor?: "start" | "middle" | "end"; color?: string; weight?: "normal" | "bold"; rotate?: number };
 
 export interface HeaderBankVisual {
   id: string;
@@ -91,6 +95,7 @@ export interface BreadboardVisual {
     bottom: number;
   };
   rowLabelsX?: number;
+  powerRailLines?: readonly { kind: "pos" | "neg"; x1: number; y1: number; x2: number; y2: number }[];
 }
 
 export interface WorkbenchZoneVisual {
@@ -100,33 +105,33 @@ export interface WorkbenchZoneVisual {
 }
 
 export interface BoardVisualLayout {
-  unoPcb?: Rect;
-  usbPort?: Rect;
-  dcJack?: Rect;
-  shieldPcb?: Rect;
+  primitives: readonly VisualPrimitive[];
   headerBanks: readonly HeaderBankVisual[];
   breadboard?: BreadboardVisual;
   workbenchZone: WorkbenchZoneVisual;
   silkscreenLabels: readonly BoardLabelVisual[];
 }
 
-export interface MiniBreadboardSpec {
-  cols: number;
-  rowsPerHalf: number;
-  hasPowerRails: boolean;
-  powerRailSplit?: boolean;
+export interface PowerRailNames {
+  logic: string;
+  aux?: string;
+  gnd: string;
 }
 
 export interface BoardProfile {
   id: BoardId;
   name: string;
+  shortName: string;
   description: string;
   logicVoltage: 5 | 3.3;
+  auxVoltage?: 5 | 3.3;
+  controllerName: string;
+  shieldName: string;
+  powerNames: PowerRailNames;
   viewport: {
     width: number;
     height: number;
   };
-  miniBreadboard?: MiniBreadboardSpec;
   nodes: readonly BoardNode[];
   visual: BoardVisualLayout;
 }

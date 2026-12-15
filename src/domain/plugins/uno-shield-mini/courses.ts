@@ -1,5 +1,6 @@
-import { DFR0100_BOARD_ID, DFR0100_UNO_SHIELD, getNodeById } from "../boards/registry";
-import type { CourseRuleContext } from "../rules/checkCircuit";
+import { DFR0100_BOARD_ID, DFR0100_UNO_SHIELD } from "./profile";
+import { getNodeById } from "../nodeLookup";
+import type { CourseRuleContext } from "../../rules/types";
 import {
   componentId,
   courseId,
@@ -28,7 +29,7 @@ import {
   type ServoComponent,
   type Wire,
   type WireColor,
-} from "../types";
+} from "../../types";
 
 export interface CoursePinRow {
   component: string;
