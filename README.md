@@ -46,6 +46,7 @@ make start
 | `make test` | 运行 Vitest 自动化测试（3 个测试文件，41 个用例，含 TC01 到 TC22） |
 | `make typecheck` | 运行 TypeScript 严格类型检查 |
 | `make check` | 依次执行类型检查、全部测试与离线构建 |
+| `make verify` | 启动隔离实例并通过 ego-browser 端到端验证全部已映射功能（截图与状态证据在 `artifacts/`） |
 | `make examples` | 重新生成并校验 `examples/` 下的 22 个示例工程文件 |
 | `make clean` | 停止服务并删除 `dist/` 与运行临时文件 |
 
@@ -68,8 +69,20 @@ src/
     export/                工程 JSON 下载与高清 PNG 导出
 examples/                  22 个可直接导入的示例工程文件（TC01 到 TC22）
 scripts/export-examples.mjs  生成并校验示例工程文件的脚本
+scripts/verify/verify.mjs    ego-browser 端到端验证 harness（launch / doctor / drive / cleanup）
+.pi/skills/verify-breadtwin/  验证技能与功能映射（features/）
 启动 BreadTwin.command     macOS 双击离线启动脚本
 ```
+
+## 端到端验证
+
+单元测试（`make test`）覆盖纯领域层。界面、画布指针交互、文件导入与课程对照通过 `ego-browser` 驱动真实构建产物验证：
+
+```bash
+make verify            # 等价于 node scripts/verify/verify.mjs all --port 5188
+```
+
+该命令在独立端口启动隔离实例、执行健康检查、逐个驱动 `.pi/skills/verify-breadtwin/features/` 中映射的功能，并在结束时停止实例、关闭浏览器任务空间。截图与 `state.json` 证据保留在 `artifacts/<run-id>/`，不会随清理删除。需要先安装 Ego Lite 并确认 `ego-browser skill` 可用。
 
 ## 扩展其他开发板
 
