@@ -181,9 +181,7 @@ export function analyzeAndCheck(
   options: CheckOptions | CourseRuleContext | undefined,
 ): { graph: ConnectivityGraph; report: CheckReport } {
   const opts: CheckOptions =
-    options && "course" in (options as object) && !("id" in (options as object))
-      ? (options as CheckOptions)
-      : { course: options as CourseRuleContext | undefined };
+    options && !("id" in (options as object)) ? (options as CheckOptions) : { course: options as CourseRuleContext | undefined };
   const graph = analyzeConnectivity(board, circuit);
   const nodeMap = new Map<NodeId, BoardNode>();
   for (const node of board.nodes) nodeMap.set(node.id, node);
@@ -887,17 +885,9 @@ function checkSingleServo(
   if (!vccWired) {
     c.add("S11", "舵机红线还没接。没有合格的独立稳压约 5V 电源时，课程允许舵机先不接电练习。", { componentIds: [comp.id] });
   } else {
-    if (vccBoard && vccBoard.role === "logic") {
+    if (vccBoard && vccBoard.role !== "gnd") {
       hasPowerError = true;
       c.add("S01", `舵机红线接到了板上的 ${vccBoard.name}。课程要求舵机用独立稳压约 5V 电源供电，不要用板上的电源。`, {
-        componentIds: [comp.id],
-        wireIds: vccNet!.wireIds,
-        suggestion: `改接到独立稳压约 5V 电源的正极，并把外接电源负极与 ${t.controllerGnd} 共地。`,
-      });
-    }
-    if (vccBoard && vccBoard.role === "aux") {
-      hasPowerError = true;
-      c.add("S02", `舵机红线接到了 ${vccBoard.name}。课程禁止把舵机电源接到 ${vccBoard.name}，请改用独立稳压约 5V 电源并与主控板共地。`, {
         componentIds: [comp.id],
         wireIds: vccNet!.wireIds,
         suggestion: `改接到独立稳压约 5V 电源的正极，并把外接电源负极与 ${t.controllerGnd} 共地。`,

@@ -1,21 +1,6 @@
 import { DFR0100_BOARD_ID } from "./profile";
 import type { CircuitDocument } from "../../types";
-import {
-  boardEp,
-  DFR0100_COURSES,
-  makeButton,
-  makeBuzzer,
-  makeLed,
-  makeLm35,
-  makePhotodiode,
-  makePotentiometer,
-  makePowerSupply,
-  makeResistor,
-  makeRgbLed,
-  makeServo,
-  makeWire,
-  termEp,
-} from "./courses";
+import { DFR0100_COURSES, boardEp, makeButton, makeBuzzer, makeLed, makeLm35, makePhotodiode, makePotentiometer, makePowerSupply, makeResistor, makeRgbLed, makeServo, makeWire, termEp } from "./courses";
 
 export interface NamedTestCircuit {
   id: string;

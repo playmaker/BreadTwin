@@ -21,10 +21,16 @@ const PLUGIN_MATCHER = import.meta.glob<{ default: BoardPlugin }>("./*/index.ts"
   eager: true,
 });
 
+const PLUGIN_ORDER = ["uno-shield-mini"];
+
 function loadPlugins(): BoardPlugin[] {
-  return Object.entries(PLUGIN_MATCHER)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, mod]) => mod.default);
+  return Object.values(PLUGIN_MATCHER)
+    .map((m) => m.default)
+    .sort((a, b) => {
+      const ia = PLUGIN_ORDER.indexOf(a.profile.id);
+      const ib = PLUGIN_ORDER.indexOf(b.profile.id);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.profile.id.localeCompare(b.profile.id);
+    });
 }
 
 export const BOARD_PLUGINS: readonly BoardPlugin[] = loadPlugins();

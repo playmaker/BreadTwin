@@ -18,6 +18,29 @@ export interface BreadboardNodesConfig {
   powerRailSplit?: boolean;
   topPowerRailY?: BreadboardPowerRailY;
   bottomPowerRailY?: BreadboardPowerRailY;
+  rowLabels?: readonly string[];
+  railGroupSegments?: number;
+}
+
+function rowName(config: BreadboardNodesConfig, half: "top" | "bottom", row: number): string {
+  const labels = config.rowLabels;
+  if (!labels) return `${half === "top" ? "上" : "下"}侧第 ${row} 行`;
+  const idx = half === "top" ? row - 1 : labels.length - row;
+  return `第 ${labels[idx] ?? row} 行`;
+}
+
+function segmentOf(config: BreadboardNodesConfig, col: number): { id: string; label: string } {
+  const segs = config.railGroupSegments;
+  if (config.powerRailSplit === true) {
+    const splitCol = Math.floor(config.cols / 2);
+    return col <= splitCol ? { id: ":left", label: "左段" } : { id: ":right", label: "右段" };
+  }
+  if (segs && segs > 1) {
+    const per = Math.ceil(config.cols / segs);
+    const seg = Math.min(segs - 1, Math.floor((col - 1) / per));
+    return { id: `:s${seg + 1}`, label: `第 ${seg + 1} 段` };
+  }
+  return { id: "", label: "" };
 }
 
 /**
@@ -37,13 +60,13 @@ export function buildBreadboardNodes(config: BreadboardNodesConfig): BoardNode[]
       nodes.push({
         id: nodeId(`${prefix}:c${col}:t${row}`),
         kind: "breadboard-hole",
-        silkscreen: `${col}T${row}`,
-        displayName: `${labelPrefix} 第 ${col} 列 上侧第 ${row} 行`,
+        silkscreen: `${col}${config.rowLabels ? config.rowLabels[row - 1] : `T${row}`}`,
+        displayName: `${labelPrefix} 第 ${col} 列 ${rowName(config, "top", row)}`,
         x,
         y,
         maxConnections: 1,
         railGroupId: `${prefix}:c${col}:top`,
-        breadboardPos: { col, half: "top", row },
+        breadboardPos: { col, half: "top", row, ...(config.rowLabels ? { rowLabel: config.rowLabels[row - 1] } : {}) },
       });
     }
 
@@ -52,13 +75,13 @@ export function buildBreadboardNodes(config: BreadboardNodesConfig): BoardNode[]
       nodes.push({
         id: nodeId(`${prefix}:c${col}:b${row}`),
         kind: "breadboard-hole",
-        silkscreen: `${col}B${row}`,
-        displayName: `${labelPrefix} 第 ${col} 列 下侧第 ${row} 行`,
+        silkscreen: `${col}${config.rowLabels ? config.rowLabels[config.rowLabels.length - row] : `B${row}`}`,
+        displayName: `${labelPrefix} 第 ${col} 列 ${rowName(config, "bottom", row)}`,
         x,
         y,
         maxConnections: 1,
         railGroupId: `${prefix}:c${col}:bot`,
-        breadboardPos: { col, half: "bottom", row },
+        breadboardPos: { col, half: "bottom", row, ...(config.rowLabels ? { rowLabel: config.rowLabels[config.rowLabels.length - row] } : {}) },
       });
     }
   }
@@ -76,18 +99,8 @@ export function buildBreadboardNodes(config: BreadboardNodesConfig): BoardNode[]
     ) => {
       for (let col = 1; col <= config.cols; col += 1) {
         const x = config.originX + (col - 1) * config.pitch;
-        const segment =
-          config.powerRailSplit === true
-            ? col <= splitCol
-              ? ":left"
-              : ":right"
-            : "";
-        const segmentLabel =
-          config.powerRailSplit === true
-            ? col <= splitCol
-              ? "左段"
-              : "右段"
-            : "";
+        const { id: segment, label: segmentLabel } = segmentOf(config, col);
+        void splitCol;
         nodes.push({
           id: nodeId(`${prefix}:rail:${side}:${polarity}:${col}`),
           kind: "breadboard-hole",

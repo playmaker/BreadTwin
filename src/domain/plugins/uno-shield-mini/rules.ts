@@ -147,6 +147,21 @@ const unoRules: readonly BoardRule[] = [
       }
     }
   },
+  ({ circuit, graph, power }, { add }) => {
+    for (const comp of circuit.components) {
+      if (comp.type !== "servo") continue;
+      const net = getNetForTerminal(graph, comp.id, "vcc");
+      if (!net || net.wireIds.length === 0) continue;
+      const aux = power.boardPower(net.identities, "aux");
+      if (aux) {
+        add("S02", `舵机红线接到了 ${aux.name}。课程禁止把舵机电源接到 ${aux.name}，请改用独立稳压约 5V 电源并与 UNO 共地。`, {
+          componentIds: [comp.id],
+          wireIds: net.wireIds,
+          suggestion: "改接到独立稳压约 5V 电源的正极，并与 UNO 共地。",
+        });
+      }
+    }
+  },
 ];
 
 const RGB_KEYS = ["p1", "p2", "p3", "p4"] as const;
