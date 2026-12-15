@@ -142,11 +142,7 @@ export const CORE_RULE_TEXT = {
     title: "电位器中间脚未接模拟口",
     suggestion: "把电位器中间滑动脚接到模拟口。",
   },
-  S02: {
-    severity: "error",
-    title: "舵机红线接到了板上其他电源",
-    suggestion: "请改用独立稳压约 5V 电源并与主控板共地。",
-  },
+
   S04: {
     severity: "error",
     title: "舵机所接外部电源不是稳压约 5V",

@@ -8,7 +8,7 @@ PID_FILE := .breadtwin-$(PORT).pid
 LOG_FILE := .breadtwin-$(PORT).log
 URL := http://127.0.0.1:$(PORT)
 
-.PHONY: help install dev build start stop restart status logs test typecheck check verify examples clean
+.PHONY: help install dev build start stop restart status logs test typecheck check verify docs docs-check examples clean
 
 help: ## 显示所有常用维护命令
 	@echo "BreadTwin 面包板孪生台 — 日常维护命令"
@@ -119,7 +119,13 @@ check: typecheck test build ## 一次执行类型检查、测试与离线构建
 verify: ## 通过 ego-browser 端到端验证全部已映射功能（证据在 artifacts/）
 	node scripts/verify/verify.mjs all --port 5188
 
-examples: ## 重新生成并校验 22 个示例工程文件（examples/）
+docs: ## 从源码重新生成 docs/RULES.md
+	node scripts/gen-rules-doc.mjs
+
+docs-check: ## 校验 README 与 docs/ 引用的路径、命令、计数是否仍然成立
+	node scripts/check-docs.mjs
+
+examples: ## 重新生成并校验示例工程文件（examples/）
 	pnpm run export-examples
 
 clean: stop ## 停止服务并清理 dist/ 与运行临时文件

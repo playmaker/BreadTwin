@@ -48,8 +48,21 @@ make start
 | `make typecheck` | 运行 TypeScript 严格类型检查 |
 | `make check` | 依次执行类型检查、全部测试与离线构建 |
 | `make verify` | 启动隔离实例并通过 ego-browser 端到端验证全部已映射功能（截图与状态证据在 `artifacts/`） |
+| `make docs` | 从源码重新生成 `docs/RULES.md` |
+| `make docs-check` | 校验 README 与 `docs/` 引用的路径、命令、计数是否仍然成立 |
 | `make examples` | 重新生成并校验 `examples/` 下的 40 个示例工程文件（22 个 UNO + 18 个 micro:bit） |
 | `make clean` | 停止服务并删除 `dist/` 与运行临时文件 |
+
+## 设计文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 分层、领域模型、插件契约、连通分析、规则引擎、编辑状态机、画布指针模型、工程文件格式 |
+| [docs/RULES.md](docs/RULES.md) | 全部 62 条规则的归属层、级别、文案与证明电路（脚本生成，`make docs` 重新生成） |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | 9 条设计决策的背景、选择、被否决方案与代价 |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | 待家长确认的硬件细节、功能缺口、维护入口 |
+
+改了源码后运行 `make docs && make docs-check`，后者会校验文档里引用的每个路径、命令和计数是否仍然成立。
 
 ## 目录结构
 
@@ -75,6 +88,8 @@ src/
 examples/                  40 个可直接导入的示例工程文件（TC01 到 TC22、TM01 到 TM18）
 scripts/export-examples.mjs  生成并校验示例工程文件的脚本
 scripts/verify/verify.mjs    ego-browser 端到端验证 harness（launch / doctor / drive / cleanup）
+scripts/gen-rules-doc.mjs    从源码生成 docs/RULES.md
+scripts/check-docs.mjs       校验 README 与 docs/ 的路径、命令、计数是否过期
 .pi/skills/verify-breadtwin/  验证技能与功能映射（features/）
 启动 BreadTwin.command     macOS 双击离线启动脚本
 ```
