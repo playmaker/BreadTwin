@@ -4,8 +4,8 @@ SHELL := /usr/bin/env bash
 PORT ?= 5178
 DEV_PORT ?= 5173
 OPEN_BROWSER ?= 1
-PID_FILE := .breadtwin.pid
-LOG_FILE := .breadtwin.log
+PID_FILE := .breadtwin-$(PORT).pid
+LOG_FILE := .breadtwin-$(PORT).log
 URL := http://127.0.0.1:$(PORT)
 
 .PHONY: help install dev build start stop restart status logs test typecheck check examples clean
@@ -30,6 +30,10 @@ start: ## 后台启动离线本地服务并打开浏览器（默认端口 5178�
 	@if [ -f "$(PID_FILE)" ] && kill -0 "$$(cat "$(PID_FILE)")" 2>/dev/null; then \
 		echo "BreadTwin 已在运行（PID $$(cat "$(PID_FILE)")）：$(URL)"; \
 		exit 0; \
+	fi; \
+	if lsof -nP -iTCP:"$(PORT)" -sTCP:LISTEN >/dev/null 2>&1; then \
+		echo "端口 $(PORT) 已被其他进程占用，请换一个端口，例如 make start PORT=<其他端口>"; \
+		exit 1; \
 	fi; \
 	rm -f "$(PID_FILE)"; \
 	if [ ! -f dist/index.html ]; then \
@@ -116,5 +120,5 @@ examples: ## 重新生成并校验 22 个示例工程文件（examples/）
 	pnpm run export-examples
 
 clean: stop ## 停止服务并清理 dist/ 与运行临时文件
-	rm -rf dist "$(PID_FILE)" "$(LOG_FILE)"
+	rm -rf dist .breadtwin-*.pid .breadtwin-*.log
 	@echo "已清理 dist/ 与本地运行临时文件。"

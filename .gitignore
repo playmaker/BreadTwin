@@ -2,8 +2,8 @@ node_modules/
 dist/
 .DS_Store
 *.local
-.pi/
-.breadtwin.pid
-.breadtwin.log
+.breadtwin-*.pid
+.breadtwin-*.log
+artifacts/
 
 
