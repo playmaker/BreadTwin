@@ -4,6 +4,8 @@ import type { ActiveTool, EditorAction, EditorView } from "../../state/editorRed
 
 export interface TopToolbarProps {
   board: BoardProfile;
+  boards: readonly BoardProfile[];
+  onSwitchLayout: (layoutId: string) => void;
   activeTool: ActiveTool;
   view: EditorView;
   canUndo: boolean;
@@ -21,6 +23,8 @@ export interface TopToolbarProps {
 
 export function TopToolbar({
   board,
+  boards,
+  onSwitchLayout,
   activeTool,
   view,
   canUndo,
@@ -41,9 +45,19 @@ export function TopToolbar({
     <header className="bt-topbar">
       <div className="bt-brand">
         <div className="bt-brand-title">BreadTwin</div>
-        <span className="bt-board-pill" title={`${board.name}：${board.description}`}>
-          UNO R3 · 170孔扩展板
-        </span>
+        <select
+          className="bt-layout-select"
+          value={board.id}
+          onChange={(e) => onSwitchLayout(e.target.value)}
+          title={`${board.name}：${board.description}`}
+          aria-label="切换开发板布局"
+        >
+          {boards.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.shortName}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="bt-toolbar-group">

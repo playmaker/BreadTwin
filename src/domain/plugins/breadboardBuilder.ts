@@ -43,10 +43,6 @@ function segmentOf(config: BreadboardNodesConfig, col: number): { id: string; la
   return { id: "", label: "" };
 }
 
-/**
- * Generates declarative breadboard hole nodes for mini (170-hole) or full-size
- * breadboards, including optional top/bottom power rails with optional mid-split.
- */
 export function buildBreadboardNodes(config: BreadboardNodesConfig): BoardNode[] {
   const prefix = config.idPrefix ?? "bb";
   const labelPrefix = config.labelPrefix ?? "迷你面包板";
@@ -87,7 +83,6 @@ export function buildBreadboardNodes(config: BreadboardNodesConfig): BoardNode[]
   }
 
   if (config.hasPowerRails) {
-    const splitCol = Math.floor(config.cols / 2);
 
     const addRailRow = (
       side: "top" | "bot",
@@ -100,7 +95,6 @@ export function buildBreadboardNodes(config: BreadboardNodesConfig): BoardNode[]
       for (let col = 1; col <= config.cols; col += 1) {
         const x = config.originX + (col - 1) * config.pitch;
         const { id: segment, label: segmentLabel } = segmentOf(config, col);
-        void splitCol;
         nodes.push({
           id: nodeId(`${prefix}:rail:${side}:${polarity}:${col}`),
           kind: "breadboard-hole",

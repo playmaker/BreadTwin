@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "microbit-v2-mbt0009",
+  "selectedCourseId": null,
+  "components": [
+    {
+      "id": "psu1",
+      "type": "power-supply",
+      "x": 880,
+      "y": 100,
+      "rotation": 0,
+      "pins": {},
+      "terminals": {
+        "pos": {
+          "x": 880,
+          "y": 124,
+          "maxConnections": "unlimited",
+          "label": "正极 (+)"
+        },
+        "neg": {
+          "x": 880,
+          "y": 156,
+          "maxConnections": "unlimited",
+          "label": "负极 (-)"
+        }
+      },
+      "props": {
+        "supplyType": "regulated-5v",
+        "voltageLabel": "5V 2A 稳压"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "kind": "terminal",
+        "componentId": "psu1",
+        "pinKey": "pos"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "mbt:P1"
+      },
+      "color": "red",
+      "controlPoints": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "kind": "terminal",
+        "componentId": "psu1",
+        "pinKey": "neg"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "mbt:GND_1"
+      },
+      "color": "black",
+      "controlPoints": []
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "microbit-v2-mbt0009",
+  "selectedCourseId": null,
+  "components": [
+    {
+      "id": "servo1",
+      "type": "servo",
+      "x": 880,
+      "y": 120,
+      "rotation": 0,
+      "pins": {},
+      "terminals": {
+        "gnd": {
+          "x": 880,
+          "y": 140,
+          "maxConnections": 1,
+          "label": "棕/黑线 (地)"
+        },
+        "vcc": {
+          "x": 880,
+          "y": 162,
+          "maxConnections": 1,
+          "label": "红线 (电源 +)"
+        },
+        "signal": {
+          "x": 880,
+          "y": 184,
+          "maxConnections": 1,
+          "label": "橙/黄线 (信号)"
+        }
+      },
+      "props": {
+        "wireColors": {
+          "vcc": "red",
+          "gnd": "brown",
+          "signal": "orange"
+        },
+        "pinOrder": [
+          "gnd",
+          "vcc",
+          "signal"
+        ]
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "kind": "terminal",
+        "componentId": "servo1",
+        "pinKey": "vcc"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "mbt:3V3_1"
+      },
+      "color": "red",
+      "controlPoints": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "kind": "terminal",
+        "componentId": "servo1",
+        "pinKey": "gnd"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "mbt:GND_1"
+      },
+      "color": "brown",
+      "controlPoints": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "kind": "terminal",
+        "componentId": "servo1",
+        "pinKey": "signal"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "mbt:P0"
+      },
+      "color": "orange",
+      "controlPoints": []
+    }
+  ]
+}

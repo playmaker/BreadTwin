@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "microbit-v2-mbt0009",
+  "selectedCourseId": null,
+  "components": [
+    {
+      "id": "btn1",
+      "type": "button",
+      "x": 636,
+      "y": 334,
+      "rotation": 0,
+      "pins": {
+        "a1": {
+          "nodeId": "bb:c13:t5",
+          "x": 636,
+          "y": 334
+        },
+        "a2": {
+          "nodeId": "bb:c15:t5",
+          "x": 672,
+          "y": 334
+        },
+        "b1": {
+          "nodeId": "bb:c13:b1",
+          "x": 636,
+          "y": 398
+        },
+        "b2": {
+          "nodeId": "bb:c15:b1",
+          "x": 672,
+          "y": 398
+        }
+      },
+      "props": {}
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "mbt:3V3_1"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c13:t1"
+      },
+      "color": "red",
+      "controlPoints": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "mbt:P1"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c13:b4"
+      },
+      "color": "green",
+      "controlPoints": []
+    }
+  ]
+}

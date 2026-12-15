@@ -1,4 +1,4 @@
-import type { CircuitDocument, NodeId } from "../../types";
+import type { CircuitDocument } from "../../types";
 import { kit } from "../kitBuilders";
 import { MICROBIT_MBT0009, MICROBIT_MBT0009_BOARD_ID } from "./profile";
 import type { NamedTestCircuit } from "../types";
@@ -9,8 +9,6 @@ function doc(components: CircuitDocument["components"], wires: CircuitDocument["
   return { schemaVersion: 1, layoutId: MICROBIT_MBT0009_BOARD_ID, selectedCourseId: null, components, wires };
 }
 
-// micro:bit breadboard: col c -> x = 640 + (c-1)*20 ; top rows f..j y=230..310 ; bottom rows e..a y=366..446
-// holes are addressed by id "bb:c<col>:t<row>" (row 1=f..5=j) / "bb:c<col>:b<row>" (row 1=e..5=a)
 const E = (ruleId: string, severity: "error" | "warning" | "info" | "pass") => ({ ruleId, severity });
 
 export const MICROBIT_TEST_CIRCUITS: readonly NamedTestCircuit[] = [
@@ -68,9 +66,3 @@ export const MICROBIT_TEST_CIRCUITS: readonly NamedTestCircuit[] = [
       [makeWire("w1", boardEp("mbt:3V3_1"), boardEp("bb:c13:t1"), "red"), makeWire("w2", boardEp("mbt:P1"), boardEp("bb:c13:b4"), "green")]) },
 ];
 
-export const MICROBIT_LAYOUT_TESTS = {
-  TM19: { name: "打开旧工程", description: "无 layoutId 的旧文件按 UNO 布局打开", expected: ["uno-shield"] },
-  TM20: { name: "切换布局", description: "有电路的 UNO 工程切换到 micro:bit 需确认并清空", expected: ["confirm", "clear"] },
-} as const;
-
-export type { NodeId };

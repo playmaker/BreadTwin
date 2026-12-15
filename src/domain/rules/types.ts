@@ -1,6 +1,5 @@
 import type {
   BoardProfile,
-  CheckIssue,
   CheckReport,
   CircuitDocument,
   ComponentId,
@@ -53,11 +52,6 @@ export interface BoardRuleContext {
 
 export type BoardRule = (ctx: BoardRuleContext, add: RuleIssueAdder) => void;
 
-export interface AnalyzeAndCheckResult {
-  graph: ConnectivityGraph;
-  report: CheckReport;
-}
-
 export interface RuleCatalogEntry {
   severity: RuleSeverity;
   title: string;
@@ -70,4 +64,3 @@ export interface CheckOptions {
   ruleCatalog?: Readonly<Record<string, RuleCatalogEntry>>;
 }
 
-export type { CheckIssue, CheckReport };

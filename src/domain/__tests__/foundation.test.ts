@@ -18,6 +18,7 @@ import {
   parseProjectJson,
   serializeProject,
 } from "../schema/projectSchema";
+import { getTestCircuit } from "../plugins/uno-shield-mini/testCircuits";
 import {
   COMPONENT_TYPES,
   componentId,
@@ -275,5 +276,16 @@ describe("project schema boundary serialization and parsing", () => {
       }),
     );
     expect(unknownNode.ok).toBe(false);
+  });
+
+  it("TM19: a project file without layoutId opens on the default UNO layout", () => {
+    const tc01 = serializeProject(getTestCircuit("TC01").document);
+    const legacy = JSON.stringify({ ...JSON.parse(tc01), layoutId: undefined });
+    const parsed = parseProjectJson(legacy);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.document.layoutId).toBe(DFR0100_BOARD_ID);
+      expect(parsed.document.components).toHaveLength(2);
+    }
   });
 });

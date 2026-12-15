@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "microbit-v2-mbt0009",
+  "selectedCourseId": null,
+  "components": [
+    {
+      "id": "r1",
+      "type": "resistor",
+      "x": 474,
+      "y": 298,
+      "rotation": 0,
+      "pins": {
+        "a": {
+          "nodeId": "bb:c4:t3",
+          "x": 474,
+          "y": 298
+        },
+        "b": {
+          "nodeId": "bb:c7:t3",
+          "x": 528,
+          "y": 298
+        }
+      },
+      "props": {
+        "ohms": 220
+      }
+    },
+    {
+      "id": "led1",
+      "type": "led",
+      "x": 528,
+      "y": 280,
+      "rotation": 0,
+      "pins": {
+        "anode": {
+          "nodeId": "bb:c7:t2",
+          "x": 528,
+          "y": 280
+        },
+        "cathode": {
+          "nodeId": "bb:c8:t2",
+          "x": 546,
+          "y": 280
+        }
+      },
+      "props": {
+        "color": "red"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "mbt:P12"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c4:t1"
+      },
+      "color": "green",
+      "controlPoints": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "bb:c8:t4"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "mbt:GND_1"
+      },
+      "color": "black",
+      "controlPoints": []
+    }
+  ]
+}

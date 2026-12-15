@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "microbit-v2-mbt0009",
+  "selectedCourseId": null,
+  "components": [
+    {
+      "id": "pot1",
+      "type": "potentiometer",
+      "x": 546,
+      "y": 416,
+      "rotation": 0,
+      "pins": {
+        "left": {
+          "nodeId": "bb:c8:b2",
+          "x": 546,
+          "y": 416
+        },
+        "wiper": {
+          "nodeId": "bb:c9:b2",
+          "x": 564,
+          "y": 416
+        },
+        "right": {
+          "nodeId": "bb:c10:b2",
+          "x": 582,
+          "y": 416
+        }
+      },
+      "props": {
+        "ohms": 10000
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "mbt:5V_1"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c8:b1"
+      },
+      "color": "red",
+      "controlPoints": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "mbt:GND_1"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c10:b1"
+      },
+      "color": "black",
+      "controlPoints": []
+    },
+    {
+      "id": "w3",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "mbt:P0"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c9:b5"
+      },
+      "color": "blue",
+      "controlPoints": []
+    }
+  ]
+}

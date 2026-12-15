@@ -80,6 +80,21 @@ body,
   color: #e2e8f0;
 }
 
+.bt-layout-select {
+  appearance: none;
+  border: 1px solid #334155;
+  background: #1e293b url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%23cbd5e1'/></svg>") no-repeat right 8px center;
+  color: #e2e8f0;
+  border-radius: 999px;
+  padding: 4px 24px 4px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  max-width: 240px;
+}
+.bt-layout-select:hover { border-color: #64748b; }
+.bt-layout-select:focus-visible { outline: 2px solid #38bdf8; outline-offset: 1px; }
+
 .bt-board-pill {
   font-size: 11px;
   padding: 2px 8px;
@@ -948,3 +963,24 @@ body,
   color: #0f172a;
   white-space: nowrap;
 }
+
+.bt-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+}
+.bt-dialog {
+  background: #ffffff;
+  border-radius: 12px;
+  width: min(440px, 92vw);
+  padding: 18px 20px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+}
+.bt-dialog h3 { margin: 0 0 8px; font-size: 16px; }
+.bt-dialog p { margin: 0 0 14px; font-size: 13px; line-height: 1.55; color: var(--text-muted); }
+.bt-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.bt-dialog-actions .bt-btn-primary { background: var(--danger); border-color: var(--danger); }

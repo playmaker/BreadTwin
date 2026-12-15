@@ -1,7 +1,7 @@
 import { DFR0100_BOARD_ID, DFR0100_UNO_SHIELD } from "./profile";
 import { kit } from "../kitBuilders";
-import { courseId, type CircuitDocument, type ComponentId, type ComponentInstance, type CourseId, type Wire } from "../../types";
-import type { CourseExperiment, CoursePinRow } from "../types";
+import { courseId, type CircuitDocument, type ComponentInstance, type CourseId, type Wire } from "../../types";
+import type { CourseExperiment } from "../types";
 const k = kit(DFR0100_UNO_SHIELD);
 export const { boardEp, termEp, makeWire, makeServo, makePowerSupply, makeLed, makeResistor, makeButton, makeRgbLed, makeBuzzer, makePhotodiode, makeLm35, makePotentiometer } = k;
 function doc(

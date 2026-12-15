@@ -2,8 +2,9 @@ import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { DEFAULT_BOARD_ID, getBoardProfile } from "./domain/plugins/registry";
 import { analyzeConnectivity } from "./domain/connectivity/analyze";
 import { analyzeAndCheck } from "./domain/rules/checkCircuit";
-import { getBoardCheckOptions, getCourseById } from "./domain/plugins/registry";
+import { getBoardCheckOptions, getCourseById, listBoardProfiles } from "./domain/plugins/registry";
 import { parseProjectJson } from "./domain/schema/projectSchema";
+import { boardId } from "./domain/types";
 import {
   createInitialEditorState,
   editorReducer,
@@ -259,6 +260,10 @@ export function App() {
     <div className="bt-app">
       <TopToolbar
         board={board}
+        boards={listBoardProfiles()}
+        onSwitchLayout={(layoutId) =>
+          dispatch({ type: "REQUEST_SWITCH_LAYOUT", layoutId: boardId(layoutId) })
+        }
         activeTool={state.activeTool}
         view={state.view}
         canUndo={state.past.length > 0}
@@ -398,6 +403,35 @@ export function App() {
         open={shortcutsOpen}
         onClose={() => setShortcutsOpen(false)}
       />
+
+      {state.pendingLayoutSwitch && (
+        <div className="bt-dialog-backdrop" onClick={() => dispatch({ type: "CANCEL_SWITCH_LAYOUT" })}>
+          <div className="bt-dialog" role="dialog" aria-labelledby="bt-switch-title" onClick={(e) => e.stopPropagation()}>
+            <h3 id="bt-switch-title">切换开发板布局？</h3>
+            <p>
+              切换布局会清空当前画布（不同开发板的引脚不能自动转换）。建议先保存当前工程。
+            </p>
+            <div className="bt-dialog-actions">
+              <button type="button" className="bt-btn-secondary" onClick={() => dispatch({ type: "CANCEL_SWITCH_LAYOUT" })}>
+                取消
+              </button>
+              <button
+                type="button"
+                className="bt-btn-secondary"
+                onClick={() => {
+                  handleSaveProject();
+                  dispatch({ type: "CONFIRM_SWITCH_LAYOUT" });
+                }}
+              >
+                保存并切换
+              </button>
+              <button type="button" className="bt-btn-primary" onClick={() => dispatch({ type: "CONFIRM_SWITCH_LAYOUT" })}>
+                不保存，直接切换
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

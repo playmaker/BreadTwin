@@ -3,6 +3,7 @@ import { createComponentInstance } from "../domain/components/catalog";
 import { analyzeConnectivity } from "../domain/connectivity/analyze";
 import { checkCircuit } from "../domain/rules/checkCircuit";
 import {
+  type BoardId,
   componentId,
   wireId,
   type CheckReport,
@@ -78,6 +79,7 @@ export interface EditorState {
   focusedNodeId: NodeId | null;
   focusedIssueId: string | null;
   clipboard: { components: ComponentInstance[]; wires: Wire[] } | null;
+  pendingLayoutSwitch: BoardId | null;
   toast: EditorToast | null;
   nextToastId: number;
 }
@@ -121,6 +123,7 @@ export function createInitialEditorState(options?: {
     focusedNodeId: null,
     focusedIssueId: null,
     clipboard: null,
+    pendingLayoutSwitch: null,
     toast: null,
     nextToastId: 1,
   };
@@ -232,6 +235,9 @@ export type EditorAction =
   | { type: "COPY_SELECTED" }
   | { type: "PASTE" }
   | { type: "SET_COURSE"; courseId: CourseId | null }
+  | { type: "REQUEST_SWITCH_LAYOUT"; layoutId: BoardId }
+  | { type: "CONFIRM_SWITCH_LAYOUT" }
+  | { type: "CANCEL_SWITCH_LAYOUT" }
   | { type: "LOAD_CIRCUIT"; circuit: CircuitDocument; notice?: string }
   | { type: "RESET_CIRCUIT" }
   | { type: "SAVE_CUSTOM_REFERENCE" }
@@ -377,6 +383,18 @@ function applyComponentPatch(
     default:
       return labeled;
   }
+}
+
+function applyLayoutSwitch(state: EditorState, layoutId: BoardId): EditorState {
+  const next: EditorState = {
+    ...pushCircuit(state, { ...createEmptyCircuit(), layoutId }),
+    selectedComponentIds: [],
+    selectedWireIds: [],
+    focusedNodeId: null,
+    focusedIssueId: null,
+    referenceSource: "course",
+  };
+  return next;
 }
 
 export function editorReducer(
@@ -778,6 +796,27 @@ export function editorReducer(
         },
         referenceSource: action.courseId ? "course" : state.referenceSource,
       };
+
+    case "REQUEST_SWITCH_LAYOUT": {
+      if (action.layoutId === state.circuit.layoutId) return state;
+      const hasContent =
+        state.circuit.components.length > 0 || state.circuit.wires.length > 0;
+      if (!hasContent) return applyLayoutSwitch(state, action.layoutId);
+      return { ...state, pendingLayoutSwitch: action.layoutId };
+    }
+
+    case "CONFIRM_SWITCH_LAYOUT": {
+      if (!state.pendingLayoutSwitch) return state;
+      const next = applyLayoutSwitch(state, state.pendingLayoutSwitch);
+      return withToast(
+        { ...next, pendingLayoutSwitch: null },
+        "info",
+        `已切换布局为「${getBoardProfile(state.pendingLayoutSwitch)?.shortName ?? ""}」，画布已清空。`,
+      );
+    }
+
+    case "CANCEL_SWITCH_LAYOUT":
+      return { ...state, pendingLayoutSwitch: null };
 
     case "LOAD_CIRCUIT": {
       const nextState = pushCircuit(state, action.circuit);

@@ -154,6 +154,10 @@ export function BoardSvg({
     }
   }
 
+  const rowLabelFor = (half: "top" | "bottom", idx: number): string => {
+    const hole = bbHoles.find((h) => h.breadboardPos?.half === half && h.breadboardPos.row === idx + 1);
+    return hole?.breadboardPos?.rowLabel ?? `${half === "top" ? "上" : "下"}${idx + 1}`;
+  };
   const rowYsTop = Array.from(
     new Set(bbHoles.filter((h) => h.breadboardPos?.half === "top").map((h) => h.y)),
   ).sort((a, b) => a - b);
@@ -247,6 +251,10 @@ export function BoardSvg({
             中间凹槽（上下互不相通）
           </text>
 
+          {(visual.breadboard.powerRailLines ?? []).map((l, i) => (
+            <line key={`rail-line-${i}`} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke={l.kind === "pos" ? "#dc2626" : "#2563eb"} strokeWidth={2} strokeOpacity={0.55} pointerEvents="none" />
+          ))}
+
           {Array.from(colsMap.entries()).map(([col, c]) => (
             <g key={`strip-${col}`}>
               {c.topHighlighted && (
@@ -312,7 +320,7 @@ export function BoardSvg({
                   fontWeight={600}
                   fill="#94a3b8"
                 >
-                  上{idx + 1}
+                  {rowLabelFor("top", idx)}
                 </text>
               ))}
               {rowYsBot.map((y, idx) => (
@@ -325,7 +333,7 @@ export function BoardSvg({
                   fontWeight={600}
                   fill="#94a3b8"
                 >
-                  下{idx + 1}
+                  {rowLabelFor("bottom", idx)}
                 </text>
               ))}
             </g>

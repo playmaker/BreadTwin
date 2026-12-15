@@ -107,8 +107,7 @@ const unoRules: readonly BoardRule[] = [
       });
     }
   },
-  ({ circuit, graph, power }, { add }) => {
-    void circuit;
+  ({ graph, power }, { add }) => {
     for (const net of graph.nets.values()) {
       const active = net.wireIds.length > 0 || net.componentPins.length > 0;
       if (!active) continue;

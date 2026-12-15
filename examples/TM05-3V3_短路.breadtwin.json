@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "layoutId": "microbit-v2-mbt0009",
+  "selectedCourseId": null,
+  "components": [],
+  "wires": [
+    {
+      "id": "w1",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "mbt:3V3_1"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "bb:c5:t1"
+      },
+      "color": "red",
+      "controlPoints": []
+    },
+    {
+      "id": "w2",
+      "from": {
+        "kind": "board-node",
+        "nodeId": "bb:c5:t3"
+      },
+      "to": {
+        "kind": "board-node",
+        "nodeId": "mbt:GND_1"
+      },
+      "color": "black",
+      "controlPoints": []
+    }
+  ]
+}

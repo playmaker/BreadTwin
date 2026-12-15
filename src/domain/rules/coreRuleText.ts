@@ -189,8 +189,4 @@ export const CORE_RULE_TEXT = {
   },
 } as const;
 
-export function extSupplyIs5v(ext: { supplyType: string }): boolean {
-  return ext.supplyType === "regulated-5v";
-}
-
-export { formatOhms, supplyTypeLabel };
+export { formatOhms, supplyTypeLabel } from "./messages";

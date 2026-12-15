@@ -69,7 +69,7 @@ function fetchIndex() {
   }
 }
 
-const FEATURES = ["wire-led", "load-test-circuit", "course-compare"];
+const FEATURES = ["wire-led", "load-test-circuit", "course-compare", "switch-layout-microbit"];
 
 const DRIVE_SCRIPTS = {
   "wire-led": `
@@ -133,6 +133,28 @@ await page.screenshot({ path: ${JSON.stringify(join(ARTIFACTS, "load-test-circui
 const highlight = await page.evaluate(() => document.querySelectorAll(".bt-issue-card.is-focused").length);
 writeFileSync(join(ARTIFACTS, "load-test-circuit", "state.json"), JSON.stringify({ issueCard, focusedCards: highlight }, null, 2));
 console.log(JSON.stringify({ feature: "load-test-circuit", issueCard, focusedCards: highlight }));
+`,
+  "switch-layout-microbit": `
+const page = task.page("p1");
+await page.goto(${JSON.stringify(URL)});
+await page.waitForSelector("svg.breadtwin-svg-canvas", { state: "visible" });
+await page.evaluate(() => localStorage.clear());
+await page.reload();
+await page.waitForSelector("svg.breadtwin-svg-canvas", { state: "visible" });
+const options = await page.evaluate(() => Array.from(document.querySelectorAll("select.bt-layout-select option")).map((o) => o.textContent.trim()));
+if (!options.includes("micro:bit V2 · MBT0009")) throw new Error("micro:bit layout option missing: " + JSON.stringify(options));
+await page.selectOption("select.bt-layout-select", { label: "micro:bit V2 · MBT0009" });
+await page.waitForFunction(() => document.querySelector("svg.breadtwin-svg-canvas")?.getAttribute("viewBox")?.startsWith("0 0 1320"), undefined, { timeout: 5000 });
+const draftLayout = await page.evaluate(() => JSON.parse(localStorage.getItem("breadtwin.draft.v1")).layoutId);
+const sample = ${JSON.stringify(join(ROOT, "examples", "TM07-5V_接到_3V3.breadtwin.json"))};
+await page.setInputFiles("input[type=file]", [sample]);
+await page.waitForFunction(() => document.querySelector(".bt-summary-bar")?.textContent?.includes("错误"), undefined, { timeout: 5000 });
+const cards = await page.evaluate(() => Array.from(document.querySelectorAll(".bt-issue-badge")).map((e) => e.textContent.trim()));
+await page.click("loc=css:.bt-issue-card >> nth=0", { label: "focus first issue" });
+await page.waitForSelector(".bt-issue-card.is-focused", { state: "attached", timeout: 3000 });
+await page.screenshot({ path: ${JSON.stringify(join(ARTIFACTS, "switch-layout-microbit", "1-microbit-tm07-m03.png"))} });
+writeFileSync(join(ARTIFACTS, "switch-layout-microbit", "state.json"), JSON.stringify({ options, draftLayout, cards }, null, 2));
+console.log(JSON.stringify({ feature: "switch-layout-microbit", draftLayout, cards }));
 `,
   "course-compare": `
 const page = task.page("p1");

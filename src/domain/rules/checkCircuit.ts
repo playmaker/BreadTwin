@@ -175,13 +175,16 @@ const SEVERITY_ORDER: Readonly<Record<RuleSeverity, number>> = {
   pass: 3,
 };
 
+function isCourseContext(value: unknown): value is CourseRuleContext {
+  return typeof value === "object" && value !== null && "id" in value;
+}
+
 export function analyzeAndCheck(
   board: BoardProfile,
   circuit: CircuitDocument,
   options: CheckOptions | CourseRuleContext | undefined,
 ): { graph: ConnectivityGraph; report: CheckReport } {
-  const opts: CheckOptions =
-    options && !("id" in (options as object)) ? (options as CheckOptions) : { course: options as CourseRuleContext | undefined };
+  const opts: CheckOptions = isCourseContext(options) ? { course: options } : (options ?? {});
   const graph = analyzeConnectivity(board, circuit);
   const nodeMap = new Map<NodeId, BoardNode>();
   for (const node of board.nodes) nodeMap.set(node.id, node);
@@ -316,8 +319,8 @@ function checkGenericRules(ctx: BoardRuleContext, c: RuleIssueAdder): void {
       `${bNode.displayName} 里同时插了 ${occupants.length} 个对象（每个孔只能插 1 个）。`,
       {
         nodeIds: [nId],
-        componentIds: occupants.filter((o) => o.kind === "component-pin").map((o) => (o as { componentId: ComponentId }).componentId),
-        wireIds: occupants.filter((o) => o.kind === "wire").map((o) => (o as { wireId: Wire["id"] }).wireId),
+        componentIds: occupants.flatMap((o) => (o.kind === "component-pin" ? [o.componentId] : [])),
+        wireIds: occupants.flatMap((o) => (o.kind === "wire" ? [o.wireId] : [])),
       },
     );
   }
@@ -325,7 +328,7 @@ function checkGenericRules(ctx: BoardRuleContext, c: RuleIssueAdder): void {
     if (term.occupants.length > term.maxConnections) {
       c.add("G08", `接线端 ${term.pinKey} 超过允许接入数量（最多 ${term.maxConnections} 根）。`, {
         componentIds: [term.componentId],
-        wireIds: term.occupants.filter((o) => o.kind === "wire").map((o) => (o as { wireId: Wire["id"] }).wireId),
+        wireIds: term.occupants.flatMap((o) => (o.kind === "wire" ? [o.wireId] : [])),
       });
     }
   }

@@ -17,7 +17,7 @@ All driving goes through `ego-browser` (Ego Lite Chromium, installed at `/Applic
 node scripts/verify/verify.mjs <launch|doctor|drive <feature>|cleanup|all> [--port 5188] [--run-id <id>]
 ```
 
-Features: `wire-led`, `load-test-circuit`, `course-compare` (one per file in `features/`). `all` runs launch → doctor → every feature → cleanup.
+Features: `wire-led`, `load-test-circuit`, `course-compare`, `switch-layout-microbit` (one per file in `features/`). `all` runs launch → doctor → every feature → cleanup.
 
 Every run gets an isolated instance and an isolated ego TaskSpace named `breadtwin-verify-<port>`, so two runs on different ports never share a server, a browser tab, or a `localStorage` origin. Defaults: port `5188`, run id `run-<timestamp>`, artifacts in `artifacts/<run-id>/` (git-ignored).
 
@@ -56,7 +56,8 @@ Stable handles used by the recipes (keep these in the app or update the map):
 - Toolbar buttons by accessible name: `loc=role:button[name='接线']`, `name='选择'`, `name='打开工程'`.
 - Kit tiles by accessible-name substring: `loc=role:button[name*='LED 发光二极管']` (the tile's accessible name also contains the thumbnail SVG's `+`/`-`/part text, so use `name*=` and the tile name only).
 - Sidebar tabs by text: `text=套件元件`, `text=课程对照`; course dropdown `select.bt-select`.
-- Canvas root `svg.breadtwin-svg-canvas`; check panel `.bt-summary-bar`, `.bt-issue-card`, `.bt-issue-card.is-focused`; split compare `.bt-canvas-split.is-split`.
+- Layout picker `select.bt-layout-select` (one `<option>` per installed board plugin).
+- Canvas root `svg.breadtwin-svg-canvas` (viewBox differs per board; read it instead of hard-coding). check panel `.bt-summary-bar`, `.bt-issue-card`, `.bt-issue-card.is-focused`; split compare `.bt-canvas-split.is-split`.
 - File import input `input[type=file]` (set with `page.setInputFiles` using an absolute path under `examples/`).
 - SVG canvas has no DOM semantics for holes. Convert board coordinates to CSS pixels through `page.evaluate` using the SVG `getBoundingClientRect` and the 1120×680 viewBox (the `toClient` helper in the harness). Known board coordinates live in the recipe file.
 

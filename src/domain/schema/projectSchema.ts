@@ -649,11 +649,8 @@ export function parseProjectJson(raw: string): ParseProjectResult {
     };
   }
 
-  if (!isNonEmptyString(parsed.layoutId)) {
-    return { ok: false, error: "工程文件缺少有效的电路板布局标识 (layoutId)。" };
-  }
-
-  const board = getBoardProfile(parsed.layoutId);
+  const layoutId = isNonEmptyString(parsed.layoutId) ? parsed.layoutId : DEFAULT_BOARD_ID;
+  const board = getBoardProfile(layoutId);
   if (!board) {
     return {
       ok: false,
@@ -721,7 +718,7 @@ export function parseProjectJson(raw: string): ParseProjectResult {
 
   const document: CircuitDocument = {
     schemaVersion: 1,
-    layoutId: boardId(parsed.layoutId),
+    layoutId: boardId(layoutId),
     ...(parsed.powerRailSplit !== undefined
       ? { powerRailSplit: parsed.powerRailSplit }
       : {}),

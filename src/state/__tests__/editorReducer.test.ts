@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DFR0100_UNO_SHIELD } from "../../domain/plugins/uno-shield-mini/profile";
 import { getNodeById } from "../../domain/plugins/registry";
-import { nodeId } from "../../domain/types";
+import { boardId, nodeId } from "../../domain/types";
 import {
   createInitialEditorState,
   editorReducer,
@@ -158,5 +158,37 @@ describe("editorReducer state machine and snapping", () => {
     });
     expect(state.circuit.wires.find((w) => w.id === extraWire.id)?.to).toEqual(beforeEndpoint);
     expect(state.toast?.kind).toBe("warning");
+  });
+
+  it("TM20: switching layout on a non-empty canvas requires confirmation, then clears and applies the new board", () => {
+    let state = createInitialEditorState();
+    state = editorReducer(state, { type: "PLACE_COMPONENT", componentType: "led", x: 396, y: 446 });
+    expect(state.circuit.components).toHaveLength(1);
+
+    state = editorReducer(state, { type: "REQUEST_SWITCH_LAYOUT", layoutId: boardId("microbit-v2-mbt0009") });
+    expect(state.pendingLayoutSwitch).toBe("microbit-v2-mbt0009");
+    expect(state.circuit.layoutId).toBe("dfr0100-uno-shield");
+    expect(state.circuit.components).toHaveLength(1);
+
+    state = editorReducer(state, { type: "CANCEL_SWITCH_LAYOUT" });
+    expect(state.pendingLayoutSwitch).toBeNull();
+    expect(state.circuit.components).toHaveLength(1);
+
+    state = editorReducer(state, { type: "REQUEST_SWITCH_LAYOUT", layoutId: boardId("microbit-v2-mbt0009") });
+    state = editorReducer(state, { type: "CONFIRM_SWITCH_LAYOUT" });
+    expect(state.circuit.layoutId).toBe("microbit-v2-mbt0009");
+    expect(state.circuit.components).toHaveLength(0);
+    expect(state.pendingLayoutSwitch).toBeNull();
+
+    state = editorReducer(state, { type: "UNDO" });
+    expect(state.circuit.layoutId).toBe("dfr0100-uno-shield");
+    expect(state.circuit.components).toHaveLength(1);
+  });
+
+  it("switching layout on an empty canvas applies immediately without a confirmation", () => {
+    let state = createInitialEditorState();
+    state = editorReducer(state, { type: "REQUEST_SWITCH_LAYOUT", layoutId: boardId("microbit-v2-mbt0009") });
+    expect(state.pendingLayoutSwitch).toBeNull();
+    expect(state.circuit.layoutId).toBe("microbit-v2-mbt0009");
   });
 });
